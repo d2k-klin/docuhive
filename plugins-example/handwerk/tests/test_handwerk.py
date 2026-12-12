@@ -110,15 +110,21 @@ def test_labour_warranty_and_the_tax_reduction():
 
 
 def test_upkeep_tasks_and_an_invoice_that_marks_one_done():
+    year = date.today().year + 1  # Keep the second deadline ahead of the task due today.
     with Archive(PLUGIN, ai={"*": {}}) as archive:
         alice = archive.user("alice")
         assert call(archive, "action", "add_task", alice).errors == {
             "name": "Name the task, or choose one of the usual ones"
         }
         made = call(
-            archive, "action", "add_task", alice, preset="chimney_sweep", last_done="2025-11-20"
+            archive,
+            "action",
+            "add_task",
+            alice,
+            preset="chimney_sweep",
+            last_done=f"{year - 1}-11-20",
         )
-        assert "due on 20.11.2026" in made.message
+        assert f"due on 20.11.{year}" in made.message
         again = call(archive, "action", "add_task", alice, name="Chimney sweep", every_months=6)
         assert again.errors == {"name": "You already have a task with this name"}
         call(archive, "action", "add_task", alice, name="Garage door", every_months=24)
@@ -139,15 +145,15 @@ def test_upkeep_tasks_and_an_invoice_that_marks_one_done():
                 "total": "95.00",
                 "kind": "craftsman",
                 "task": "chimney_sweep",
-                "work_date": "2026-11-18",
+                "work_date": f"{year}-11-18",
             },
             title="Kehrung",
-            date=date(2026, 11, 18),
+            date=date(year, 11, 18),
         )
         task = next(t for t in call(archive, "data", "tasks", alice) if t["preset"])
         assert (task["last_done"], task["next_due"], task["document_id"]) == (
-            date(2026, 11, 18),
-            date(2027, 11, 18),
+            date(year, 11, 18),
+            date(year + 1, 11, 18),
             sweep,
         )
         with pytest.raises(ActionError):

@@ -520,6 +520,11 @@ History imports remain a separate, explicit `POST /api/sources/accounts/{id}/bac
 
 ---
 
+`GET /api/documents/overview?timezone=Europe/Berlin` returns the visible stored total,
+the last seven calendar days of additions (oldest first, including today) and the four
+most recently added stored documents. The IANA time zone defaults to UTC. Pending
+and quarantine counts cover only the signed-in owner's files. All counts exclude trash.
+
 `POST /api/upload` accepts multipart `files` (up to 50), with query parameters
 `combine`, `source` (`upload`, `mobile`, `api`) and `shared`. It returns `202` with
 `IngestResult`; duplicates are successful intake. The optional `expected_owner_id`

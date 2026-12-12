@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DocuHive",
-    "version": "0.9.0"
+    "version": "0.10.0"
   },
   "paths": {
     "/api/system/health": {
@@ -4742,6 +4742,51 @@
         }
       }
     },
+    "/api/documents/overview": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Archive Overview",
+        "description": "Visible archive activity and the owner's intake queue, independent of list limits.",
+        "operationId": "archive_overview_api_documents_overview_get",
+        "parameters": [
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "UTC",
+              "title": "Timezone"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/search": {
       "get": {
         "tags": [
@@ -7352,6 +7397,45 @@
         ],
         "title": "ApplyResult"
       },
+      "ArchiveOverview": {
+        "properties": {
+          "stored": {
+            "type": "integer",
+            "title": "Stored"
+          },
+          "processing": {
+            "type": "integer",
+            "title": "Processing"
+          },
+          "quarantined": {
+            "type": "integer",
+            "title": "Quarantined"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/DailyAdditions"
+            },
+            "type": "array",
+            "title": "Daily"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/RecentDocument"
+            },
+            "type": "array",
+            "title": "Recent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stored",
+          "processing",
+          "quarantined",
+          "daily",
+          "recent"
+        ],
+        "title": "ArchiveOverview"
+      },
       "AskIn": {
         "properties": {
           "use": {
@@ -8253,6 +8337,25 @@
           "updated_at"
         ],
         "title": "CustomFieldView"
+      },
+      "DailyAdditions": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "count"
+        ],
+        "title": "DailyAdditions"
       },
       "DocStatus": {
         "type": "string",
@@ -10617,6 +10720,49 @@
           "document_ids"
         ],
         "title": "ProgressRequest"
+      },
+      "RecentDocument": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "correspondent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correspondent"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Added At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "correspondent",
+          "added_at"
+        ],
+        "title": "RecentDocument"
       },
       "Reclassify": {
         "properties": {

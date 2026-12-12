@@ -138,9 +138,9 @@ test("choose a provider, recover from a failed login and import attachments", as
   await page
     .getByRole("button", { name: "Import attachments", exact: true })
     .click();
-  await expect(page.getByRole("status")).toContainText(
-    "History import started",
-  );
+  await expect(
+    page.getByRole("status").and(page.locator(":not([aria-busy])")),
+  ).toContainText("History import started");
   expect(imported).toBe(true);
 });
 
@@ -251,7 +251,9 @@ test("returning from provider sign-in offers history without starting it automat
   await expect(
     page.getByRole("heading", { name: "Import existing attachments" }),
   ).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Mailbox connected");
+  await expect(
+    page.getByRole("status").and(page.locator(":not([aria-busy])")),
+  ).toContainText("Mailbox connected");
   await page.getByRole("button", { name: "Skip for now", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Import existing attachments" }),

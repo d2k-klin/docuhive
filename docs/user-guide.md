@@ -8,6 +8,16 @@ Your administrator creates your account; there is no sign-up page. Sign in with 
 
 **Settings** shows who you are signed in as. Changing your password there signs you out on every device, phones included, and cancels your API tokens. Sign in again with the new password.
 
+## Your dashboard
+
+Choose **Dashboard** or the DocuHive logo to return home. On a phone, open the menu at the top right to reach all pages, pinned views and plugins.
+
+- **Search documents** opens the results for your words. **Upload** adds a file.
+- **Set up your archive** shows required steps and warnings first. Choose **All checks** for optional settings and completed steps. The progress bar counts required steps only.
+- **Archive activity** counts stored documents you can see, including shared files. The chart uses the day each file was added in your time zone, even when the document itself is years older. Moving a document to trash removes it from the chart.
+- **Processing** and **Quarantine** count your own files. Select a count to see what’s waiting or retry a file.
+- **Recently added** opens any of the four latest stored documents. **View all** opens the document list.
+
 ## Who sees what
 
 Every document has an owner: the person who added it.

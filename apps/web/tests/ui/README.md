@@ -8,6 +8,8 @@
 | --- | --- |
 | [`archive-tools.spec.ts`](archive-tools.spec.ts) | Saved view create, pin and delete, plus the custom fields and duplicates pages, with responsive and accessibility checks |
 | [`auth-flow.spec.ts`](auth-flow.spec.ts) | Sign-in and sign-out flow |
+| [`dashboard.spec.ts`](dashboard.spec.ts) | Activity chart, recent files, setup, retry, keyboard navigation and search |
+| [`navigation.ts`](navigation.ts) | Opens the compact menu when a journey needs a navigation link |
 | [`controls.spec.ts`](controls.spec.ts) | Every control has the same height |
 | [`knowledge.spec.ts`](knowledge.spec.ts) | Real saved-scope CRUD and token lifecycle, with responsive and accessibility checks |
 | [`shell.spec.ts`](shell.spec.ts) | The app shell renders and navigates |

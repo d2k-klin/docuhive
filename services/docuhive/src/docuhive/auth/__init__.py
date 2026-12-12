@@ -80,7 +80,11 @@ def current_user(request: Request) -> CurrentUser:
                     token.last_used_at = now
         else:
             raw = request.cookies.get("dh_session", "")
-            auth_session = db.get(AuthSession, token_hash(raw)) if raw else None
+            # Reading a cookie also updates last_seen_at. Serialize that update with
+            # logout so a concurrent revocation produces a signed-out response.
+            auth_session = (
+                db.get(AuthSession, token_hash(raw), with_for_update=True) if raw else None
+            )
             if auth_session and auth_session.expires_at > now:
                 user = db.get(User, auth_session.user_id)
                 auth_session.last_seen_at = now

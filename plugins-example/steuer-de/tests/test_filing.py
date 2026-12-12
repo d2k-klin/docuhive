@@ -121,7 +121,8 @@ def test_filed_letters_and_handover(archive):
     with pytest.raises(Held):
         core.apply_metadata(confirmation, MetadataPatch(title="x"), actor=f"user:{alice.id}")
 
-    # An objection: the formal parts, no grounds, and its deadline as a reminder.
+    # Past reminder dates are skipped. Keep both reminder dates in the future.
+    notice_year = date.today().year + 1
     made = call(
         archive,
         "action",
@@ -130,7 +131,7 @@ def test_filed_letters_and_handover(archive):
         kind="objection",
         year="2025",
         tax_type="Einkommensteuer",
-        notice_date="2026-11-02",
+        notice_date=f"{notice_year}-11-02",
         office_address="Finanzamt Musterstadt\nPostfach 1\n12345 Musterstadt",
     )
     letter = made.goto.removeprefix("/documents/")
@@ -139,7 +140,7 @@ def test_filed_letters_and_handover(archive):
         due = s.scalars(
             select(Reminder.due_on).where(Reminder.fact == f"plugin:steuer-de:objection:{letter}")
         ).all()
-    assert date(2026, 12, 5) in due  # posted 2 Nov, received 5 Nov, one month later
+    assert date(notice_year, 12, 5) in due  # posted 2 Nov, received 5 Nov, one month later
 
     # The advisor gets the bookings and the documents in one file.
     with_pdf(receipt)

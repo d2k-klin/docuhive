@@ -9,6 +9,7 @@ import json
 import zipfile
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 from docuhive import config, db, duplicates, fields, taxonomy
@@ -171,6 +172,38 @@ def add(
         (folder / "original.pdf").write_bytes(original)
         (folder / "archive.pdf").write_bytes(b"%PDF-1.7 " + doc_id.encode())
         (folder / "meta.json").write_text(json.dumps({"schema": 1, "id": doc_id}))
+
+
+def test_archive_overview(tools):
+    path = "/api/documents/overview"
+    assert tools.get(path, params={"timezone": "../bad"}).status_code == 422
+    assert tools.get(path).json()["daily"] == [
+        {"day": (datetime.now(UTC).date() - timedelta(days=i)).isoformat(), "count": 0}
+        for i in reversed(range(7))
+    ]
+    for i in range(12):
+        add(f"doc{i}", owner=2 if i in (0, 1, 2) else 1, shared=i in (1, 2), sender="Example")
+    today = datetime.now(ZoneInfo("Europe/Berlin")).date()
+    # Local midnight falls on the previous UTC date.
+    midnight = datetime(today.year, today.month, today.day, tzinfo=ZoneInfo("Europe/Berlin"))
+    with db.session() as session:
+        # Private, someone else's shared pending file, and trash must never count.
+        session.get(Document, "doc1").status = "quarantined"
+        session.get(Document, "doc3").deleted_at = midnight.astimezone(UTC)
+        for i, status in enumerate(["staged", "processing", "quarantined"], start=4):
+            session.get(Document, f"doc{i}").status = status
+        for i in range(7, 12):
+            session.get(Document, f"doc{i}").added_at = (
+                midnight - timedelta(days=i - 6)
+            ).astimezone(UTC)
+        session.get(Document, "doc2").added_at = (midnight - timedelta(days=8)).astimezone(UTC)
+        session.get(Document, "doc7").document_date = DAY - timedelta(days=10)
+    data = tools.get(path, params={"timezone": "Europe/Berlin"}).json()
+    assert data["stored"] == tools.get("/api/documents").json()["total"] == 6
+    assert data["processing"] == 2 and data["quarantined"] == 1
+    assert [day["count"] for day in data["daily"]] == [0, 1, 1, 1, 1, 1, 0]
+    assert [doc["id"] for doc in data["recent"]] == ["doc7", "doc8", "doc9", "doc10"]
+    assert data["recent"][0]["correspondent"] == "Example"
 
 
 def test_vault_health_reports_every_problem_without_changing_files(tools):

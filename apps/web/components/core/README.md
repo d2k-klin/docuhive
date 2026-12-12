@@ -6,6 +6,9 @@
 
 | Path | What it is |
 | --- | --- |
+| [`archive-art.tsx`](archive-art.tsx) | Shared DocuHive mark and archive illustration for sign-in and the dashboard |
+| [`archive-overview.tsx`](archive-overview.tsx) | Daily activity, queue counts and links to recent documents |
+| [`navigation.tsx`](navigation.tsx) | Grouped sidebar and phone menu with current page, pinned views and plugins |
 | [`login-form.tsx`](login-form.tsx) | Sign-in form |
 | [`user-actions.tsx`](user-actions.tsx) | User menu: theme switch and sign-out |
 | [`knowledge-bases.tsx`](knowledge-bases.tsx) | Saved document scopes, indexing status and owner-only editing |

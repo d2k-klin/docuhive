@@ -25,13 +25,14 @@ def tools(postgres, monkeypatch, tmp_path):
 @pytest.mark.parametrize(
     "scenario",
     [
+        scenarios.test_archive_overview,
         scenarios.test_vault_health_reports_every_problem_without_changing_files,
         scenarios.test_unmounted_vault_is_one_problem,
         scenarios.test_custom_fields_extend_extraction_and_stay_admin_only,
         scenarios.test_saved_views_share_filters_not_documents,
         scenarios.test_export_zip_csv_and_boundaries,
     ],
-    ids=["vault-health", "vault-unmounted", "custom-fields", "saved-views", "export"],
+    ids=["overview", "vault-health", "vault-unmounted", "custom-fields", "saved-views", "export"],
 )
 def test_archive_tools_on_postgres(tools, scenario):
     scenario(tools)

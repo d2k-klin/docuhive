@@ -1,5 +1,7 @@
 """Real storage tests for session lifecycle, scoped tokens and visibility SQL."""
 
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -10,7 +12,7 @@ from docuhive.contracts import CurrentUser
 from docuhive.db import session
 from docuhive.db.models import ApiToken, AuthSession, Document
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import delete, select, text
 
 pytestmark = pytest.mark.integration
 CSRF = {"X-DocuHive-CSRF": "1"}
@@ -63,6 +65,24 @@ def test_login_csrf_cookie_hash_slide_and_logout(client):
     assert client.post("/api/auth/logout", headers=CSRF).status_code == 204
     assert client.get("/api/auth/me").status_code == 401
     assert login(client) != raw
+
+
+def test_request_during_logout_observes_the_revocation(client):
+    """Hold logout open until a concurrent request is waiting for its session row."""
+    key = token_hash(login(client))
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with session() as db:
+            db.execute(delete(AuthSession).where(AuthSession.token_hash == key))
+            response = pool.submit(client.get, "/api/auth/me")
+            blocked = text(
+                "SELECT EXISTS (SELECT FROM pg_locks "
+                "WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid)))"
+            )
+            deadline = time.monotonic() + 10
+            while not db.scalar(blocked):
+                assert time.monotonic() < deadline, "Request did not wait for logout"
+                time.sleep(0.02)
+        assert response.result(timeout=10).status_code == 401
 
 
 def test_login_failure_rate_limit_and_expiry(client):

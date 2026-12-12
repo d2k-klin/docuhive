@@ -1,3 +1,4 @@
+import { openNavigation } from "./navigation";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -18,6 +19,7 @@ test("manage a knowledge base and scoped token through the real API", async ({
     .getByLabel("Password", { exact: true })
     .fill(process.env.DOCUHIVE_UI_TEST_PASSWORD!);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await openNavigation(page);
   await page
     .getByRole("link", { name: "Knowledge bases", exact: true })
     .click();
@@ -71,6 +73,7 @@ test("manage a knowledge base and scoped token through the real API", async ({
     .getByRole("button", { name: "Confirm delete", exact: true })
     .click();
   await expect(base).toHaveCount(0);
+  await openNavigation(page);
   await page.getByRole("link", { name: "API tokens", exact: true }).click();
   await page.getByLabel("Name", { exact: true }).fill(name);
   await page.getByLabel("Local-only consumer", { exact: true }).check();

@@ -116,7 +116,7 @@ export function AccountPage({
           <ul className="space-y-2 text-sm">
             <li>
               <Link
-                className="text-primary hover:underline"
+                className="text-primary underline underline-offset-2"
                 href="/settings/tokens"
               >
                 API tokens
@@ -125,7 +125,7 @@ export function AccountPage({
             </li>
             <li>
               <Link
-                className="text-primary hover:underline"
+                className="text-primary underline underline-offset-2"
                 href="/settings/notifications"
               >
                 Notifications
@@ -133,7 +133,10 @@ export function AccountPage({
               and reminders
             </li>
             <li>
-              <Link className="text-primary hover:underline" href="/trash">
+              <Link
+                className="text-primary underline underline-offset-2"
+                href="/trash"
+              >
                 Trash
               </Link>{" "}
               to restore deleted documents

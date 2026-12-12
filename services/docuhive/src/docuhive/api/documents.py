@@ -4,14 +4,16 @@ Every query applies the one visibility rule (`auth.visible_docs`); changing a do
 its owner only, and every change goes through `documents.apply_metadata`.
 """
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time, timedelta
+from itertools import pairwise
 from pathlib import Path
 from typing import Annotated, Any, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from docuhive import auth, db, documents, taxonomy, vault
 from docuhive.auth import current_user, require_admin
@@ -246,6 +248,77 @@ def list_documents(
     offset: int = Query(0, ge=0, le=100_000),
 ) -> DocumentPage:
     return document_page(user, filters, limit, offset)
+
+
+class RecentDocument(BaseModel):
+    id: str
+    title: str | None
+    correspondent: str | None
+    added_at: datetime
+
+
+class DailyAdditions(BaseModel):
+    day: date
+    count: int
+
+
+class ArchiveOverview(BaseModel):
+    stored: int
+    processing: int
+    quarantined: int
+    daily: list[DailyAdditions]
+    recent: list[RecentDocument]
+
+
+@router.get("/documents/overview")
+def archive_overview(
+    user: UserDependency, timezone: str = Query("UTC", max_length=100)
+) -> ArchiveOverview:
+    """Visible archive activity and the owner's intake queue, independent of list limits."""
+    try:
+        zone = ZoneInfo(timezone)
+    except (ValueError, ZoneInfoNotFoundError) as error:
+        raise problem(422, "invalid_timezone", "Choose a valid time zone.") from error
+
+    today = datetime.now(zone).date()
+    first = today - timedelta(days=6)
+    days = [first + timedelta(days=i) for i in range(8)]
+    # Convert each midnight independently so a clock change can give a 23- or 25-hour day.
+    edges = [datetime.combine(day, time.min, zone).astimezone(UTC) for day in days]
+    stored = Document.status == "stored"
+    own = Document.owner_id == user.id
+    visible = auth.visible_docs(user)
+    with db.session() as session:
+        counts = session.execute(
+            select(
+                func.count().filter(stored),
+                func.count().filter(own, Document.status.in_(["staged", "processing"])),
+                func.count().filter(own, Document.status == "quarantined"),
+                *(
+                    func.count().filter(stored, Document.added_at >= start, Document.added_at < end)
+                    for start, end in pairwise(edges)
+                ),
+            ).where(visible)
+        ).one()
+        recent = session.execute(
+            select(Document.id, Document.title, Correspondent.name, Document.added_at)
+            .outerjoin(Correspondent, Correspondent.id == Document.correspondent_id)
+            .where(visible, stored)
+            .order_by(Document.added_at.desc(), Document.id.desc())
+            .limit(4)
+        ).all()
+    return ArchiveOverview(
+        stored=counts[0],
+        processing=counts[1],
+        quarantined=counts[2],
+        daily=[
+            DailyAdditions(day=day, count=n) for day, n in zip(days[:-1], counts[3:], strict=True)
+        ],
+        recent=[
+            RecentDocument(id=doc_id, title=title, correspondent=name, added_at=added)
+            for doc_id, title, name, added in recent
+        ],
+    )
 
 
 class SearchResult(BaseModel):

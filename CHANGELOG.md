@@ -4,8 +4,13 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-12
+
 ### Added
 
+- **Archive dashboard** with search, a seven-day activity chart, the four most recently added documents and links to processing and quarantine. Stored counts respect document access. Queue counts cover your own files.
+- **Compact phone menu** and grouped sidebar with the current page highlighted. The dashboard and sign-in page share a new archive illustration.
+- **Setup progress** with required steps and warnings first. Open **All checks** to see completed and optional items.
 - **Backup settings in the app** (Storage health → Backup): days and time, how many daily, weekly and monthly backups and database copies to keep, how much to verify, and whether to include files waiting to be read, plugins with your `custom/` files, and linked folders. **Back up now** starts one at once. The page shows the last success, the next run, a backup in progress, what was included and each target's result. Where backups go and the password stay on the server. The host timer now checks every 15 minutes and catches up after the host was off; a new `docuhive-backup.path` unit reacts to **Back up now**. Installed plugins live in `/srv/docuhive/plugins` on the host (`DOCUHIVE_PLUGINS_HOST_DIR`) so backups include them.
 - **Linked folders** (Settings, administrators): DocuHive reads and analyses the files in a folder on your NAS where they are, without moving, renaming or changing them. New files are picked up every ten minutes or on **Read now**, files already in the archive are recognised, and moved or deleted files are listed as missing while their searchable copy stays.
 - **On your phone**: a QR code with your home address that opens Capture; it warns when the address cannot work from a phone.
@@ -37,8 +42,15 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 - Inventory: **Merge with another item** for the same thing listed twice; its documents and missing details move over.
 - **Use in Ask** per plugin on Settings → Plugins: switch it off and Ask no longer looks up that plugin's records.
 
+### Security
+
+- Updated the locked Python dependency `filelock` to 4.5.1 to resolve the dependency audit findings.
+
 ### Fixed
 
+- Signing out while a dashboard request is loading no longer causes a server error.
+- Pending or failed setup checks no longer look complete. The dashboard shares the storage status check with the rest of the app and shows storage warnings once.
+- Links in account settings stay underlined in both themes.
 - Tax books: a person's own receipts were booked into a book they only keep for someone else, and choosing a default book cleared that flag on other people's books.
 - An AI model that kept giving an answer the expected format rejects could hold a worker until the timeout, over and over; each attempt now stops after four model turns. This also made the QA smoke time out since plugins were added.
 - A plugin that failed to start showed "Restart to apply"; it now shows why it failed.

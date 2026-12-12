@@ -83,3 +83,24 @@ body {
     transition: none !important;
   }
 }
+
+:root {
+  --primary-tint: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  --art-ink: #193481;
+  --art-blue: #345bde;
+  --art-sky: #89b5ff;
+  --art-ice: #cbdcff;
+  --art-paper: #fff;
+  --art-gold: #ffcd60;
+  --art-orange: #ed8636;
+  --art-teal: #00846a;
+  --art-mint: #61daba;
+}
+.archive-banner {
+  background: linear-gradient(
+    110deg,
+    var(--surface) 5%,
+    var(--primary-tint) 65%,
+    color-mix(in srgb, var(--art-mint) 18%, var(--primary-tint))
+  );
+}

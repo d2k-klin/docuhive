@@ -1538,6 +1538,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Archive Overview
+         * @description Visible archive activity and the owner's intake queue, independent of list limits.
+         */
+        get: operations["archive_overview_api_documents_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search": {
         parameters: {
             query?: never;
@@ -2420,6 +2440,19 @@ export interface components {
             /** Skipped Manual */
             skipped_manual: string[];
         };
+        /** ArchiveOverview */
+        ArchiveOverview: {
+            /** Stored */
+            stored: number;
+            /** Processing */
+            processing: number;
+            /** Quarantined */
+            quarantined: number;
+            /** Daily */
+            daily: components["schemas"]["DailyAdditions"][];
+            /** Recent */
+            recent: components["schemas"]["RecentDocument"][];
+        };
         /** AskIn */
         AskIn: {
             /** Use */
@@ -2802,6 +2835,16 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** DailyAdditions */
+        DailyAdditions: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Count */
+            count: number;
         };
         /**
          * DocStatus
@@ -3670,6 +3713,20 @@ export interface components {
         ProgressRequest: {
             /** Document Ids */
             document_ids: string[];
+        };
+        /** RecentDocument */
+        RecentDocument: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string | null;
+            /** Correspondent */
+            correspondent: string | null;
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
         };
         /** Reclassify */
         Reclassify: {
@@ -7481,6 +7538,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_overview_api_documents_overview_get: {
+        parameters: {
+            query?: {
+                timezone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveOverview"];
                 };
             };
             /** @description Validation Error */

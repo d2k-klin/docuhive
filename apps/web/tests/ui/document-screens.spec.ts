@@ -47,7 +47,7 @@ test("upload, documents, detail, search, quarantine, trash, vocabulary and setti
     ["/trash", "Trash"],
     ["/vocabulary", "Vocabulary"],
     ["/settings/account", "Settings"],
-    ["/", "DocuHive"],
+    ["/", "Your archive"],
   ]) {
     await page.goto(path);
     await expect(

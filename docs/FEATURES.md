@@ -54,6 +54,7 @@ States:
 
 | Feature | State | What it does |
 | --- | --- | --- |
+| Dashboard | Works | Shows seven days of archive activity, recent documents, processing and quarantine counts, and setup checks. |
 | Full-text search | Works | Finds words with German and English stemming, accents and typos. |
 | Hybrid ranking | Works | Merges word matches and meaning matches into one relevance ranking. |
 | Highlighted snippets | Works | Shows the matching passage with your search words highlighted. |
