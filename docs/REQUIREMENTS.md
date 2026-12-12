@@ -108,6 +108,7 @@ Paperless-ngx, Docspell, Papra, Paperwise and Mayan EDMS were reviewed. These ar
 - **CAP-03** A **consume folder** on the NAS for desktop scanners and drag-and-drop, watched by **polling**, because inotify does not work on network mounts.
 - **CAP-04** Upload from the web UI (drag-and-drop, multiple files) and through the REST API with personal API tokens (for scripts and iOS Shortcuts).
 - **CAP-05** Remote capture works away from home through private networking (Tailscale/WireGuard), with no public exposure by default.
+- **CAP-06** Optional native capture clients for Android and iPhone install from signed files. They scan paper, accept images and PDFs, and send only to a paired HTTPS server on the same Wi-Fi subnet.
 
 ### 5.5 Document management (DOC)
 - **DOC-01** Document list with filters (category, type, correspondent, tags, date range, source, status), sorting and pagination.
@@ -151,7 +152,7 @@ Paperless-ngx, Docspell, Papra, Paperwise and Mayan EDMS were reviewed. These ar
   - **History**, and thumbs up/down feedback (which feeds evals).
 
 ### 5.9 Users & access (AUTH)
-- **AUTH-01** Local user accounts with argon2-hashed passwords and secure session cookies. Passkeys/OIDC (e.g. Authentik) come later.
+- **AUTH-01** Local user accounts with argon2-hashed passwords and secure session cookies. Each user may enable an authenticator app and receives single-use recovery codes at enrollment. Passkeys/OIDC (e.g. Authentik) come later.
 - **AUTH-02** Personal API tokens, scoped, revocable and listed in the UI.
 - **AUTH-03** Each document has an owner and an optional "shared with household" flag. Every query, including full-text, vector search and agent tools, applies the same permission filter in SQL.
 - **AUTH-04** An admin role for users, providers and system settings.
@@ -235,7 +236,7 @@ Bedrock-style knowledge bases over the same index, for chat and for other agents
 
 ## 7. Out of scope (v1)
 
-- A native mobile app (the PWA covers capture).
+- Marketplace publication and native archive browsing.
 - Document versions, workflow engine, fine-grained ACLs, share links.
 - Multi-tenant SaaS hosting.
 - E-signatures, editing document content.

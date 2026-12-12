@@ -105,7 +105,11 @@ def current_user(request: Request) -> CurrentUser:
         read = request.method in {"GET", "HEAD"} and (
             path.startswith("/api/documents") or path == "/api/search" or path == "/api/auth/me"
         )
-        upload = request.method == "POST" and path == "/api/upload"
+        upload = request.method == "POST" and path in {
+            "/api/upload",
+            "/api/upload/mobile",
+            "/api/upload/mobile/status",
+        }
         write = path.startswith("/api/documents")
         kb_path = path == "/api/kb" or path.startswith("/api/kb/")
         kb_read = kb_path and request.method in {"GET", "HEAD"}
@@ -172,6 +176,7 @@ def change_password(username: str, password: str | None) -> None:
         if user is None:
             raise ValueError("User does not exist")
         user.pw_hash = hashed
+        user.totp_setup = None
         db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
         for token in db.scalars(select(ApiToken).where(ApiToken.user_id == user.id)):
             token.revoked_at = datetime.now(UTC)

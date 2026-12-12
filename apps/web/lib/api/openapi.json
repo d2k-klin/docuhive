@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DocuHive",
-    "version": "0.10.0"
+    "version": "0.11.0"
   },
   "paths": {
     "/api/system/health": {
@@ -563,6 +563,136 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PhoneLink"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/2fa": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Factor Status",
+        "operationId": "factor_status_api_auth_2fa_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactorStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/2fa/setup": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Setup Factor",
+        "operationId": "setup_factor_api_auth_2fa_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Recheck"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Setup"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/2fa/enable": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Enable Factor",
+        "operationId": "enable_factor_api_auth_2fa_enable_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirmation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/2fa/disable": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Disable Factor",
+        "operationId": "disable_factor_api_auth_2fa_disable_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirmation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -4808,6 +4938,20 @@
             }
           },
           {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "fts",
+                "hybrid"
+              ],
+              "type": "string",
+              "default": "hybrid",
+              "title": "Mode"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -5010,6 +5154,47 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/BulkEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/undo": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Undo",
+        "operationId": "undo_api_documents_undo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoRequest"
               }
             }
           },
@@ -5268,6 +5453,191 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/{doc_id}/notes": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "List Notes",
+        "operationId": "list_notes_api_documents__doc_id__notes_get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NoteView"
+                  },
+                  "title": "Response List Notes Api Documents  Doc Id  Notes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Add Note",
+        "operationId": "add_note_api_documents__doc_id__notes_post",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/{doc_id}/notes/{note_id}": {
+      "patch": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Edit Note",
+        "operationId": "edit_note_api_documents__doc_id__notes__note_id__patch",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          },
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Note Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Remove Note",
+        "operationId": "remove_note_api_documents__doc_id__notes__note_id__delete",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          },
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Note Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -5630,6 +6000,96 @@
                       "format": "binary"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/upload/mobile": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Capture Upload",
+        "operationId": "capture_upload_api_upload_mobile_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "files": {
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "type": "array",
+                    "maxItems": 20,
+                    "minItems": 1
+                  },
+                  "metadata": {
+                    "type": "string",
+                    "description": "JSON with optional title, category ID and tags."
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "files"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/upload/mobile/status": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Capture Status",
+        "operationId": "capture_status_api_upload_mobile_status_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptCheck"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureReceipt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -7774,6 +8234,14 @@
             },
             "type": "array",
             "title": "Skipped"
+          },
+          "undo_ids": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Undo Ids",
+            "default": {}
           }
         },
         "type": "object",
@@ -7800,6 +8268,55 @@
           "label"
         ],
         "title": "Capability"
+      },
+      "CaptureReceipt": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+            "title": "Document Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "staged",
+              "duplicate"
+            ],
+            "title": "Status"
+          },
+          "proof": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Proof"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "staged",
+              "processing",
+              "stored",
+              "quarantined",
+              "trash",
+              "linked",
+              "unverified"
+            ],
+            "title": "State"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "document_id",
+          "status",
+          "proof",
+          "sha256",
+          "state"
+        ],
+        "title": "CaptureReceipt"
       },
       "CatalogueOut": {
         "properties": {
@@ -8037,6 +8554,28 @@
           "path"
         ],
         "title": "ChooseStorage"
+      },
+      "Confirmation": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password",
+          "code"
+        ],
+        "title": "Confirmation"
       },
       "Created": {
         "properties": {
@@ -9006,12 +9545,24 @@
           },
           "result": {
             "$ref": "#/components/schemas/ApplyResult"
+          },
+          "undo_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undo Id"
           }
         },
         "type": "object",
         "required": [
           "document",
-          "result"
+          "result",
+          "undo_id"
         ],
         "title": "EditResult"
       },
@@ -9154,6 +9705,29 @@
           "value"
         ],
         "title": "FactValue"
+      },
+      "FactorStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "available",
+          "remaining"
+        ],
+        "title": "FactorStatus"
       },
       "FileOut": {
         "properties": {
@@ -9422,6 +9996,17 @@
       },
       "HistoryEntry": {
         "properties": {
+          "undo_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undo Id"
+          },
           "at": {
             "type": "string",
             "format": "date-time",
@@ -10041,6 +10626,18 @@
             "minLength": 1,
             "title": "Username"
           },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
           "password": {
             "type": "string",
             "maxLength": 1024,
@@ -10184,6 +10781,47 @@
           "document_ids"
         ],
         "title": "NewLink"
+      },
+      "NoteInput": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "NoteInput"
+      },
+      "NoteView": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "body",
+          "id",
+          "created_at"
+        ],
+        "title": "NoteView"
       },
       "PasswordChange": {
         "properties": {
@@ -10721,6 +11359,36 @@
         ],
         "title": "ProgressRequest"
       },
+      "ReceiptCheck": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+            "title": "Document Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "staged",
+              "duplicate"
+            ],
+            "title": "Status"
+          },
+          "proof": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Proof"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "document_id",
+          "status",
+          "proof"
+        ],
+        "title": "ReceiptCheck"
+      },
       "RecentDocument": {
         "properties": {
           "id": {
@@ -10763,6 +11431,21 @@
           "added_at"
         ],
         "title": "RecentDocument"
+      },
+      "Recheck": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "Recheck"
       },
       "Reclassify": {
         "properties": {
@@ -11014,6 +11697,10 @@
       },
       "SearchResult": {
         "properties": {
+          "note_match": {
+            "type": "boolean",
+            "title": "Note Match"
+          },
           "document_id": {
             "type": "string",
             "title": "Document Id"
@@ -11081,6 +11768,7 @@
         },
         "type": "object",
         "required": [
+          "note_match",
           "document_id",
           "title",
           "snippet",
@@ -11184,6 +11872,32 @@
         },
         "type": "object",
         "title": "SessionPatch"
+      },
+      "Setup": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "title": "Secret"
+          },
+          "qr": {
+            "type": "string",
+            "title": "Qr"
+          },
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recovery Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret",
+          "qr",
+          "recovery_codes"
+        ],
+        "title": "Setup"
       },
       "SetupCheck": {
         "properties": {
@@ -11908,6 +12622,24 @@
           "revoked_at"
         ],
         "title": "TokenView"
+      },
+      "UndoRequest": {
+        "properties": {
+          "undo_ids": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "maxProperties": 500,
+            "minProperties": 1,
+            "title": "Undo Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "undo_ids"
+        ],
+        "title": "UndoRequest"
       },
       "UserCreate": {
         "properties": {

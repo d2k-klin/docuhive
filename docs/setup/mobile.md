@@ -1,5 +1,18 @@
 # Capture from a phone, scanner or script
 
+## Choose a capture method
+
+| Method | Connection and sign-in | Offline behavior |
+| --- | --- | --- |
+| [Browser capture](#install-on-your-phone) | Open the HTTPS address in **On your phone** and sign in, including an authenticator code if enabled. A private remote connection also works. | After the first online visit, queue files in the browser and reopen **Capture** to send. |
+| [Native capture](../../apps/mobile/README.md) | Pair on the same Wi-Fi subnet using the server’s numeric private address, public certificate and a dedicated upload-only token. | Keep multiple drafts, then open the app on the paired Wi-Fi and choose **Send queue**. Verify storage before clearing local files. |
+
+Browser capture shares new documents with the household by default. Native capture creates private documents. An existing duplicate keeps its visibility.
+
+The browser QR opens a web address. The native pairing QR contains the server address and public certificate. Use the [native pairing instructions](../../apps/mobile/README.md#pair-on-your-own-network) to create it. Never put a token in the QR code.
+
+## Browser capture
+
 Open `/capture` to photograph pages or choose images and PDFs. Images are oriented from
 EXIF, reduced to a 2400-pixel long edge and converted to JPEG before upload. Use Earlier,
 Later or drag to change page order; Rotate turns a photo clockwise. Multiple photos are
@@ -73,7 +86,7 @@ to all files together and is enforced for chunked requests as well as normal mul
 
 Record device/browser versions and actual results; desktop emulation is insufficient.
 
-- iPhone over Tailscale away from home: three photos, one with EXIF rotation → reorder →
+- iPhone browser over Tailscale away from home: three photos, one with EXIF rotation → reorder →
   one correctly oriented, searchable three-page PDF.
 - iPhone: first online visit → airplane mode → capture → close/reopen → reconnect/open →
   accepted once, queued bytes removed only after acceptance.

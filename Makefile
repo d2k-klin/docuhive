@@ -178,3 +178,23 @@ qa-bundle:
 	mkdir -p tmp/qa/web-static
 	$(QA_COMPOSE) cp web:/app/apps/web/.next/static/. tmp/qa/web-static
 	$(QA_RUN) python tests/system/tools/bundle.py
+
+.PHONY: mobile-test mobile-android mobile-ios mobile-simulator mobile-pair mobile-qr
+
+mobile-test:
+	bash apps/mobile/tests/run.sh
+
+mobile-android:
+	bash apps/mobile/android/build.sh
+
+mobile-ios:
+	bash apps/mobile/ios/build.sh device
+
+mobile-simulator:
+	bash apps/mobile/ios/build.sh simulator
+
+mobile-pair:
+	@python3 apps/mobile/pair.py "$(ADDRESS)" "$(CERT)"
+
+mobile-qr:
+	@$(UV) run python apps/mobile/pair.py "$(ADDRESS)" "$(CERT)" --qr "$(QR)"

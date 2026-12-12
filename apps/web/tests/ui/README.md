@@ -13,6 +13,7 @@
 | [`controls.spec.ts`](controls.spec.ts) | Every control has the same height |
 | [`knowledge.spec.ts`](knowledge.spec.ts) | Real saved-scope CRUD and token lifecycle, with responsive and accessibility checks |
 | [`shell.spec.ts`](shell.spec.ts) | The app shell renders and navigates |
+| [`two-factor.spec.ts`](two-factor.spec.ts) | Optional authenticator and recovery journey. Requires disposable accounts named with `DOCUHIVE_UI_FACTOR_PREFIX` followed by the project name, each using `DOCUHIVE_UI_TEST_PASSWORD`. Tracing is disabled. |
 
 ## Extending
 

@@ -258,3 +258,65 @@ def test_a_bookkeeper_sees_exactly_the_assigned_categories(postgres):
     set_setting("roles.bookkeeper.categories", ["finance"])
     assert seen(keeper) == ["bank", "tax"]  # a category includes its subcategories
     assert seen(member) == []
+
+
+def test_optional_second_factor(client):
+    import base64
+    import secrets
+
+    from cryptography.hazmat.primitives.hashes import SHA1
+    from cryptography.hazmat.primitives.twofactor.totp import TOTP
+    from docuhive.config.settings import get_settings
+    from docuhive.db.models import User
+    from pydantic import SecretStr
+
+    path = "/api/auth/2fa"
+    creds = {"password": PASSWORD}
+    login_body = {**creds, "username": "owner"}
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(get_settings(), "secret_key", SecretStr(secrets.token_hex(32)))
+        login(client)
+        assert not client.get(path).json()["enabled"]
+        assert client.post(path + "/setup", json=creds).status_code == 403
+        setup = client.post(path + "/setup", json=creds, headers=CSRF)
+        assert "no-store" in setup.headers["cache-control"]
+        secret = setup.json()["secret"]
+        codes = setup.json()["recovery_codes"]
+        assert len(set(codes)) == 8 and setup.json()["qr"].startswith("data:image/png")
+        assert not client.get(path).json()["enabled"]
+        otp = TOTP(base64.b32decode(secret), 6, SHA1(), 30)
+        current = int(time.time())
+        code = otp.generate(current).decode()
+        assert (
+            client.post(
+                path + "/enable", json={**creds, "code": codes[0]}, headers=CSRF
+            ).status_code
+            == 401
+        )
+        assert (
+            client.post(path + "/enable", json={**creds, "code": code}, headers=CSRF).status_code
+            == 204
+        )
+        with session() as db:
+            row = db.scalar(select(User).where(User.username == "owner"))
+            assert secret not in row.totp and codes[0] not in row.totp and not row.totp_setup
+        client.post("/api/auth/logout", headers=CSRF)
+
+        def attempt(**kwargs):
+            return client.post("/api/auth/login", json={**login_body, **kwargs}, headers=CSRF)
+
+        assert attempt().json()["error"]["code"] == "factor_required"
+        assert attempt(code=code).status_code == 401
+        assert client.get("/api/auth/me").status_code == 401
+        assert attempt(code=otp.generate(current + 30).decode()).status_code == 204
+        assert attempt(code=codes[0]).status_code == 204
+        assert attempt(code=codes[0]).status_code == 401
+        assert client.get(path).json()["remaining"] == 7
+        assert (
+            client.post(
+                path + "/disable", json={**creds, "code": codes[1]}, headers=CSRF
+            ).status_code
+            == 204
+        )
+        assert not client.get(path).json()["enabled"]
+        login(client)

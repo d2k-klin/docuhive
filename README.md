@@ -2,12 +2,20 @@
 
 # ⬡ DocuHive
 
-> Point it at your mailboxes, your phone and your scanner, and get one searchable, AI-sorted archive on your own storage, with no folder-and-filename wrangling.
+> Find the page that matters. DocuHive turns mail, scans and uploads into a searchable archive on your own storage.
 
 [![CI](https://github.com/d2k-klin/docuhive/actions/workflows/ci.yml/badge.svg)](https://github.com/d2k-klin/docuhive/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Runs locally](https://img.shields.io/badge/runs-locally-green.svg)](docs/setup/ai-providers.md)
 [![Status: production-ready](https://img.shields.io/badge/status-production--ready-green.svg)](#project-status)
+
+[Watch the 90-second tour](docs/video.mp4) · [Install DocuHive](docs/setup/installation.md) · [Upgrade to 0.11.0](docs/setup/operations.md#upgrade-and-roll-back) · [Release notes](https://github.com/d2k-klin/docuhive/releases/tag/v0.11.0)
+
+## What’s new in 0.11.0
+
+- **Correct a document.** [Undo a single edit or a batch](docs/user-guide.md#correcting-details), including changes to sharing and AI field locks. Add [searchable notes](docs/user-guide.md#notes) without changing the PDF.
+- **Choose how to sign in.** [Two-factor authentication](docs/user-guide.md#optional-two-factor-authentication) is off by default. Each person can enable an authenticator app and save eight single-use recovery codes.
+- **Scan on your phone.** [Browser capture](docs/setup/mobile.md) works offline after the first visit. The [native capture clients](apps/mobile/README.md) add local drafts, Wi-Fi pairing and a fresh vault check before clearing a submitted file.
 
 ## What DocuHive does
 
@@ -25,9 +33,9 @@ You choose where the AI runs: entirely on your own machine, with a cloud provide
 
 ## A look inside
 
-<video src="https://github.com/d2k-klin/docuhive/raw/main/docs/video.mp4" controls muted playsinline width="1280">
-  <a href="docs/video.mp4">Watch the DocuHive demo video</a>
-</video>
+[**Watch DocuHive in 90 seconds**](https://github.com/d2k-klin/docuhive/raw/main/docs/video.mp4) · [English captions](docs/video.vtt) · [Try the example](docs/user-guide.md#try-the-renewal-example)
+
+Follow a sample insurance letter from capture to a calendar reminder. The tour combines the dashboard with animated examples and fictional documents. Made with [ReelHive](https://github.com/d2k-klin/reelhive).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/ask-dark.png">
@@ -85,6 +93,7 @@ Open <http://localhost:3000> and sign in with the account you just created. The 
 | [Email accounts](docs/setup/mail-accounts.md) | Connecting Gmail, Outlook and IMAP; importing old mail |
 | [Notifications](docs/setup/notifications.md) | Push and email alerts, reminders, the calendar feed |
 | [Capture guide](docs/setup/mobile.md) | Phone capture, offline uploads, scanner folders and tokens |
+| [Native phone apps](apps/mobile/) | Install a signed build, pair over Wi-Fi and scan documents |
 | [Operations guide](docs/setup/operations.md) | Production containers, backups, recovery and upgrades |
 | [Development setup](docs/setup/development.md) | Running DocuHive locally and running the checks |
 | [Learning path](docs/learn/README.md) | Strands, the agent harness, evals and retrieval, step by step |
@@ -102,9 +111,9 @@ DocuHive is production-ready: install it from the [installation guide](docs/setu
 | Platform: settings, database, job queue, sign-in | working, tested |
 | AI layer, classification, review queue, email connectors, chat | working, tested against test doubles and local models; run `docuhive ai check` against your own providers |
 | Document intake and archive (OCR, vault) | working, tested with synthetic files; OCR quality on real documents is not measured ([OCR gate](docs/decisions/0001-ocr-gate.md)) |
-| Web app | Dashboard with archive activity, recent documents and a compact phone menu. Document editing, review, chat, sources and settings are available. Undo and notes are planned. |
-| Security hardening | [checklist](docs/security-checklist.md) ticked with evidence; OWASP ZAP baseline with no failures; no second sign-in factor yet, so keep it on your tailnet or LAN |
-| Phone, scanner and token capture | working through the same intake as uploads; tested in desktop browsers, not on a range of real phones |
+| Web app | Dashboard with archive activity, recent documents and a compact phone menu. Document editing, review, chat, sources and settings are available. Undo restores metadata edits and bulk changes. Search includes document notes. |
+| Security hardening | Optional authenticator codes and recovery codes. Keep DocuHive on your tailnet or LAN. See the [security checklist](docs/security-checklist.md). |
+| Phone, scanner and token capture | Browser capture tested in Chromium and WebKit. Native capture tested on Android emulator and iPhone simulator. Signed Android APK available. Physical devices, signed iPhone installation and target NAS checks remain open. |
 | Deployment and recovery | production stack, backup and restore tested locally with synthetic data; run the [restore drill](docs/setup/operations.md) on your own host before you rely on it |
 
 Progress is tracked in the [team plans](docs/shared/README.md).

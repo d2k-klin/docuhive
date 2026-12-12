@@ -57,8 +57,7 @@ the household or the office.
 
 - **Who can reach it.** Every device on your network sees the sign-in page; nobody gets further
   without an account. Keep guests on the router's guest network.
-- **Do not forward ports** on your router to this machine. DocuHive has no second sign-in step
-  yet, so it does not belong on the open internet.
+- **Do not forward ports** on your router to this machine. Keep the app private even when you enable [two-factor authentication](../user-guide.md#optional-two-factor-authentication).
 - **The certificate authority** lives in the `lan-authority` Docker volume. If you delete that
   volume, DocuHive makes a new one and every device has to trust the new certificate.
 - **If the address changes,** update both lines in `.env.production` and run `make up` again.

@@ -25,10 +25,10 @@ from docuhive.contracts import (
     SearchFilters,
     SourceKind,
 )
-from docuhive.db.models import AuditLog, Correspondent, Document, DocumentTag, Tag
-from docuhive.documents.holds import Held
+from docuhive.db.models import AuditLog, Correspondent, Document, DocumentTag, Note, Tag
+from docuhive.documents.holds import Held, check
 from docuhive.ingest.process import retry
-from docuhive.vault.meta import write_or_queue
+from docuhive.vault.meta import queue, write_or_queue
 
 from .views import DocumentPage, DocumentRow, document_page, problem
 
@@ -71,6 +71,7 @@ class DocumentEdit(MetadataPatch):
 class EditResult(BaseModel):
     document: DocumentDetail
     result: ApplyResult
+    undo_id: int | None
 
 
 class BulkEdit(BaseModel):
@@ -82,8 +83,15 @@ class BulkResult(BaseModel):
     updated: int
     skipped: list[str]  # not found, not owned, or locked by a hold
 
+    undo_ids: dict[str, int] = {}
+
+
+class UndoRequest(BaseModel):
+    undo_ids: dict[str, int] = Field(min_length=1, max_length=MAX_BULK)
+
 
 class HistoryEntry(BaseModel):
+    undo_id: int | None = None
     at: datetime
     actor: str
     action: str
@@ -189,31 +197,14 @@ def validate(patch: MetadataPatch, current_category: str | None = None) -> None:
         raise problem(422, "document_unknown_type", "That document type does not exist.")
 
 
-def edit(doc_id: str, body: DocumentEdit, user: CurrentUser) -> ApplyResult:
+def edit(doc_id: str, body: DocumentEdit, user: CurrentUser) -> tuple[ApplyResult, int | None]:
     patch = MetadataPatch.model_validate(body.model_dump(exclude={"shared"}))
     try:
-        result = documents.apply_metadata(doc_id, patch, actor=f"user:{user.id}")
+        return documents.edit_owned(doc_id, user, patch, shared=body.shared)
+    except documents.NotFound as error:
+        raise problem(404, "document_not_found", "Document not found.") from error
     except ValueError as error:
         raise problem(422, "document_invalid_value", str(error)) from error
-    if body.shared is not None:
-        with db.session() as session:
-            row = session.get(Document, doc_id)
-            assert row is not None
-            if row.shared != body.shared:
-                session.add(
-                    AuditLog(
-                        actor=f"user:{user.id}",
-                        document_id=doc_id,
-                        action="metadata",
-                        before={"shared": row.shared},
-                        after={"shared": body.shared},
-                    )
-                )
-                row.shared = body.shared
-                result.applied.append("shared")
-        if "shared" in result.applied:
-            write_or_queue(doc_id)
-    return result
 
 
 def query_filters(
@@ -322,6 +313,7 @@ def archive_overview(
 
 
 class SearchResult(BaseModel):
+    note_match: bool
     document_id: str
     title: str | None
     snippet: str | None  # plain text; highlights marked with \u0002 ... \u0003
@@ -336,19 +328,35 @@ def search_documents(
     user: UserDependency,
     filters: FiltersDependency,
     q: str = Query(min_length=1, max_length=500),
+    mode: Literal["fts", "hybrid"] = "hybrid",
     limit: int = Query(20, ge=1, le=50),
 ) -> list[SearchResult]:
     """Words and meaning, fused into one ranking; only documents you may open."""
     from docuhive import search
+    from docuhive.search.fts import tsquery
 
-    hits = search.hybrid(user, q, filters, limit)
+    hits = search.hybrid(user, q, filters, limit, mode=mode)
+    note_match = (
+        select(Note.id)
+        .where(
+            Note.document_id == Document.id,
+            func.to_tsvector(Document.fts_config, Note.body).op("@@")(tsquery(q)),
+        )
+        .exists()
+    )
     with db.session() as session:
         rows = {
-            r[0]: r[1:]
+            r.id: r
             for r in session.execute(
-                select(Document.id, Document.document_date, Correspondent.name, Document.category)
+                select(
+                    Document.id,
+                    Document.document_date,
+                    Correspondent.name,
+                    Document.category,
+                    note_match.label("note_match"),
+                )
                 .outerjoin(Correspondent, Correspondent.id == Document.correspondent_id)
-                .where(Document.id.in_([h.document_id for h in hits]))
+                .where(auth.visible_docs(user), Document.id.in_([h.document_id for h in hits]))
             )
         }
     return [
@@ -357,11 +365,13 @@ def search_documents(
             title=h.title,
             snippet=h.snippet,
             score=h.score,
-            document_date=rows.get(h.document_id, (None, None, None))[0],
-            correspondent=rows.get(h.document_id, (None, None, None))[1],
-            category=rows.get(h.document_id, (None, None, None))[2],
+            document_date=rows[h.document_id].document_date,
+            correspondent=rows[h.document_id].name,
+            category=rows[h.document_id].category,
+            note_match=rows[h.document_id].note_match,
         )
         for h in hits
+        if h.document_id in rows
     ]
 
 
@@ -436,20 +446,31 @@ def trash(user: UserDependency) -> list[DocumentRow]:
 def bulk_edit(body: BulkEdit, user: UserDependency) -> BulkResult:
     validate(body.patch)
     # ponytail: synchronous up to 500 documents; a job per 50 when bulk edits get slow.
-    updated, skipped = 0, []
+    result = BulkResult(updated=0, skipped=[])
     for doc_id in dict.fromkeys(body.ids):
         try:
             owned(doc_id, user)
-        except HTTPException:
-            skipped.append(doc_id)
+            _, undo_id = edit(doc_id, body.patch, user)
+        except (HTTPException, Held):
+            result.skipped.append(doc_id)
             continue
+        if undo_id:
+            result.undo_ids[doc_id] = undo_id
+        result.updated += 1
+    return result
+
+
+@router.post("/documents/undo", response_model=BulkResult)
+def undo(body: UndoRequest, user: UserDependency) -> BulkResult:
+    result = BulkResult(updated=0, skipped=[])
+    for doc_id, undo_id in body.undo_ids.items():
         try:
-            edit(doc_id, body.patch, user)
-        except Held:
-            skipped.append(doc_id)  # locked: listed with the others the edit could not change
-            continue
-        updated += 1
-    return BulkResult(updated=updated, skipped=skipped)
+            documents.edit_owned(doc_id, user, MetadataPatch(), undo_id=undo_id)
+        except (documents.NotFound, documents.EditConflict, Held):
+            result.skipped.append(doc_id)
+        else:
+            result.updated += 1
+    return result
 
 
 @router.get("/documents/{doc_id}", response_model=DocumentDetail)
@@ -504,23 +525,131 @@ def get_thumbnail(doc_id: str, user: UserDependency) -> FileResponse:
 
 @router.get("/documents/{doc_id}/history", response_model=list[HistoryEntry])
 def history(doc_id: str, user: UserDependency) -> list[HistoryEntry]:
-    get_document(doc_id, user)
+    view = get_document(doc_id, user)
     with db.session() as session:
-        rows = session.execute(
-            select(AuditLog.at, AuditLog.actor, AuditLog.action, AuditLog.before, AuditLog.after)
+        latest = documents.latest_edit(session, doc_id) if view.owner_id == user.id else None
+        rows = session.scalars(
+            select(AuditLog)
             .where(AuditLog.document_id == doc_id)
             .order_by(AuditLog.at.desc(), AuditLog.id.desc())
             .limit(200)
-        ).all()
-    return [HistoryEntry(at=r[0], actor=r[1], action=r[2], before=r[3], after=r[4]) for r in rows]
+        )
+        return [
+            HistoryEntry(
+                at=r.at,
+                actor=r.actor,
+                action=r.action,
+                before=r.before,
+                after=r.after,
+                undo_id=r.id
+                if r is latest and r.manual_before is not None and r.actor == f"user:{user.id}"
+                else None,
+            )
+            for r in rows
+        ]
+
+
+def note_owner(doc_id: str, user: UserDependency) -> CurrentUser:
+    # Refuse private paths before validating note text, including an empty request.
+    with db.session() as session:
+        if not session.scalar(
+            select(Document.id).where(
+                Document.id == doc_id, Document.owner_id == user.id, auth.visible_docs(user)
+            )
+        ):
+            raise problem(404, "document_not_found", "Document not found.")
+    return user
+
+
+NoteOwner = Annotated[CurrentUser, Depends(note_owner)]
+
+
+class NoteInput(BaseModel):
+    body: str = Field(min_length=1, max_length=4000)
+
+
+class NoteView(NoteInput):
+    id: int
+    created_at: datetime
+
+
+@router.get("/documents/{doc_id}/notes")
+def list_notes(doc_id: str, user: UserDependency) -> list[NoteView]:
+    with db.session() as session:
+        visible = select(Document.id).where(Document.id == doc_id, auth.visible_docs(user))
+        if not session.scalar(visible):
+            raise problem(404, "document_not_found", "Document not found.")
+        rows = session.scalars(
+            select(Note)
+            .where(Note.document_id.in_(visible))
+            .order_by(Note.created_at.desc(), Note.id.desc())
+        )
+        return [NoteView.model_validate(row, from_attributes=True) for row in rows]
+
+
+def change_note(
+    doc_id: str, user: CurrentUser, body: NoteInput | None, note_id: int | None = None
+) -> None:
+    with db.session() as session:
+        doc = session.scalar(
+            select(Document)
+            .where(Document.id == doc_id, Document.owner_id == user.id, auth.visible_docs(user))
+            .with_for_update()
+        )
+        if not doc:
+            raise problem(404, "document_not_found", "Document not found.")
+        check(session, doc_id, ["notes"])
+        if body and (not body.body.strip() or "\x00" in body.body):
+            raise problem(422, "note_invalid", "Enter some text for the note.")
+        if note_id is None:
+            if (session.scalar(select(func.count()).where(Note.document_id == doc_id)) or 0) >= 50:
+                raise problem(
+                    422, "note_limit", "This document already has 50 notes. Edit an existing note."
+                )
+            note = Note(document_id=doc_id, user_id=user.id)
+            session.add(note)
+            action = "note.added"
+        else:
+            match = session.scalar(
+                select(Note).where(Note.id == note_id, Note.document_id == doc_id)
+            )
+            if not match:
+                raise problem(404, "note_not_found", "Note not found.")
+            note = match
+            action = "note.edited" if body else "note.deleted"
+        if body:
+            note.body = body.body.strip()
+        else:
+            session.delete(note)
+        doc.updated_at = datetime.now(UTC)
+        session.add(AuditLog(actor=f"user:{user.id}", document_id=doc_id, action=action))
+        session.flush()
+        documents.refresh_tsv(session, doc_id)
+        queue(session, doc_id)
+    write_or_queue(doc_id)
+
+
+@router.post("/documents/{doc_id}/notes", status_code=204)
+def add_note(doc_id: str, user: NoteOwner, body: NoteInput) -> None:
+    change_note(doc_id, user, body)
+
+
+@router.patch("/documents/{doc_id}/notes/{note_id}", status_code=204)
+def edit_note(doc_id: str, note_id: int, user: NoteOwner, body: NoteInput) -> None:
+    change_note(doc_id, user, body, note_id)
+
+
+@router.delete("/documents/{doc_id}/notes/{note_id}", status_code=204)
+def remove_note(doc_id: str, note_id: int, user: UserDependency) -> None:
+    change_note(doc_id, user, None, note_id)
 
 
 @router.patch("/documents/{doc_id}", response_model=EditResult)
 def edit_document(doc_id: str, body: DocumentEdit, user: UserDependency) -> EditResult:
     view = owned(doc_id, user)
     validate(body, current_category=view.category)
-    result = edit(doc_id, body, user)
-    return EditResult(document=detail(documents.get(doc_id), user), result=result)
+    result, undo_id = edit(doc_id, body, user)
+    return EditResult(document=detail(documents.get(doc_id), user), result=result, undo_id=undo_id)
 
 
 @router.get("/documents/{doc_id}/holds", response_model=list[Hold])

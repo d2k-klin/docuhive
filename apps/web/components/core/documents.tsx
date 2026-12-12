@@ -1,5 +1,6 @@
 "use client";
 
+import { UndoEdit, type UndoIds } from "./undo-edit";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -328,7 +329,7 @@ function BulkEdit({
 }: {
   ids: string[];
   taxonomy: Taxonomy | null;
-  onDone: (message: string) => void;
+  onDone: (message: string, ids: UndoIds) => void;
 }) {
   const [category, setCategory] = useState("");
   const [tagAdd, setTagAdd] = useState("");
@@ -344,23 +345,28 @@ function BulkEdit({
         tags_add: tagAdd.trim() ? [tagAdd.trim()] : [],
         tags_remove: tagRemove.trim() ? [tagRemove.trim()] : [],
       };
+      const undoIds: UndoIds = {};
       let updated = 0;
       let skipped = 0;
       // The API takes at most MAX_BULK ids per request.
       for (let start = 0; start < ids.length; start += MAX_BULK) {
-        const result = await api<{ updated: number; skipped: string[] }>(
+        const result = await api<components["schemas"]["BulkResult"]>(
           "/api/documents/bulk",
           {
             method: "POST",
             json: { ids: ids.slice(start, start + MAX_BULK), patch },
           },
         );
+        Object.assign(undoIds, result.undo_ids);
         updated += result.updated;
         skipped += result.skipped.length;
       }
       onDone(
         `Updated ${updated} documents` +
-          (skipped ? `; ${skipped} are not yours to change` : ""),
+          (skipped
+            ? `. Skipped ${skipped} locked or unavailable documents.`
+            : ""),
+        undoIds,
       );
     } catch (e) {
       setError((e as ApiError).message);
@@ -433,6 +439,7 @@ export function Documents() {
   const [offset, setOffset] = useState(0);
   const [extra, setExtra] = useState<DocumentPage["items"]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [undo, setUndo] = useState<UndoIds>({});
   const [notice, setNotice] = useState("");
   const query = filterQuery(filters);
   query.set("offset", String(offset));
@@ -576,14 +583,25 @@ export function Documents() {
         )}
         {notice && (
           <p role="status" className="text-sm text-text">
-            {notice}
+            {notice}{" "}
+            <UndoEdit
+              ids={undo}
+              onDone={(message) => {
+                setUndo({});
+                setNotice(message);
+                setExtra([]);
+                setOffset(0);
+                page.reload();
+              }}
+            />
           </p>
         )}
         {selected.size > 0 && (
           <BulkEdit
             ids={[...selected]}
             taxonomy={taxonomy.data}
-            onDone={(message) => {
+            onDone={(message, ids) => {
+              setUndo(ids);
               setNotice(message);
               setSelected(new Set());
               setOffset(0);

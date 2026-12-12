@@ -2,11 +2,34 @@
 
 How to use DocuHive day to day: adding documents, finding them, correcting what the AI set, asking questions and keeping track of deadlines. To set DocuHive up, see the [installation guide](setup/installation.md). What each feature does, and how far along it is, is in [features](FEATURES.md).
 
+## Try the renewal example
+
+The [90-second tour](video.mp4) uses a fictional home insurance policy. To follow along, use a test page containing “Home insurance renews on 15 April 2027” and a made-up sender.
+
+1. Choose **Upload** or [capture the page on your phone](setup/mobile.md). Wait for **Stored**.
+2. Open the document. Check the date against the PDF, then change its title to “Home insurance renewal”. Try **Undo** and save the title again.
+3. In **Notes**, add “Check coverage for the new bike”. Search for “bike” and follow **Match in notes**.
+4. If [AI is configured](setup/ai-providers.md), open **Ask** and enter “When does my home insurance renew?” Open the cited document to verify the answer. Without AI, use **Search** to find “insurance” and read the letter.
+5. Check **Reminders** after date extraction. The video shows an alert seven days before renewal. Your schedule depends on the document type and [notification settings](setup/notifications.md#reminders).
+
 ## Signing in
 
 Your administrator creates your account; there is no sign-up page. Sign in with your user name and password.
 
 **Settings** shows who you are signed in as. Changing your password there signs you out on every device, phones included, and cancels your API tokens. Sign in again with the new password.
+
+## Optional two-factor authentication
+
+Your password works on its own until you turn on a second sign-in step. Each person chooses separately.
+
+1. Open **Settings → Two-factor authentication → Set up authenticator** and confirm your password.
+2. Scan the QR code in your authenticator app or choose **Enter a key instead**. Finish within ten minutes in the same browser.
+3. Save the eight recovery codes somewhere private and separate from your phone. You see them only during setup. Confirm that you saved them and enter the current six-digit code.
+4. Choose **Enable two-factor authentication**. Other browsers sign out. Your API tokens keep working.
+
+At your next login, enter your password first. Then use a fresh authenticator code or one recovery code. Each recovery code works once. If your app just used a code, wait for the next one. Check that the time on your phone is set automatically.
+
+To turn it off, open the same setting, confirm your password and supply a fresh code. To replace a lost phone, use one recovery code to sign in and a different one to turn off the old authenticator. Set up the new one and save the new recovery codes. Changing a password alone does not remove this protection.
 
 ## Your dashboard
 
@@ -22,23 +45,24 @@ Choose **Dashboard** or the DocuHive logo to return home. On a phone, open the m
 
 Every document has an owner: the person who added it.
 
-- **Visible to the household**: the default. Everyone in the household can find, read and download it, and ask about it. Only the owner can edit it, share it or move it to the trash.
+- **Visible to the household**. Everyone in the household can find, read and download it, and ask about it. Only the owner can edit it, share it or move it to the trash.
 - **Only the owner**: nobody else sees it, administrators included. It doesn't show up in their lists, searches, answers or reminders.
 
-Change it on the document page under **Details**. Health and identity documents are only ever read by a local AI model, never a cloud one, whatever the sharing setting.
+Browser capture shares with the household by default. New uploads from the native capture apps are private. A duplicate keeps its existing visibility. To change visibility, open **Details** on the document page. Health and identity documents are only ever read by a local AI model, never a cloud one, whatever the sharing setting.
 
 ## Adding documents
 
 | Way in | Where | Good for |
 | --- | --- | --- |
 | Upload | **Upload** | Files on your computer: PDFs, photos, Office files, emails (`.eml`) and HTML |
-| Phone | **On your phone** shows a QR code: scan it, sign in, add **Capture** to the home screen | Photographing paper or uploading files from the phone, several pages as one document, also offline; see [capture](setup/mobile.md) |
+| Phone browser | **On your phone** shows a QR code: scan it, sign in, add **Capture** to the home screen | Photographing paper or uploading files from the phone, several pages as one document, also offline; see [capture](setup/mobile.md) |
+| Native scanner | [Android and iPhone](../apps/mobile/README.md) | Keep drafts offline, pair with your home server and verify storage before clearing a local copy |
 | Scanner folder | `consume/<your user name>/` on the NAS | A scanner that saves to a network folder; see [scanner folder](setup/mobile.md#scanner-folder) |
 | Email | **Sources** | Invoices and statements arriving by mail: enter your address and an app password, see [email accounts](setup/mail-accounts.md) |
 | Scripts and Shortcuts | **API tokens** | Uploads from other tools; see [token upload](setup/mobile.md#personal-token-upload) |
 | Folders you already have | **Linked folders** (administrators) | Years of documents on the NAS: DocuHive reads and analyses them **where they are** and never moves, renames or changes them; new files are picked up every few minutes |
 
-All of them do exactly the same thing with a file. On **Upload**, drop files on the page or choose them, and optionally set a category and tags. Your choices are locked against the AI. Each file then shows its progress, from **Waiting to be read…** and **Reading text…** to **Stored**. Scans can take several seconds per page.
+On **Upload**, drop files on the page or choose them, and optionally set a category and tags. Your choices are locked against the AI. Each file then shows its progress, from **Waiting to be read…** and **Reading text…** to **Stored**. Scans can take several seconds per page.
 
 Three outcomes need you:
 
@@ -57,6 +81,7 @@ Your original file is always kept unchanged. DocuHive stores a searchable PDF co
 - **Documents** lists everything you can see, newest first. Filter by category, type, tag and date range.
 - **Search** finds documents by their words, with German and English word forms and small typos, and by their meaning. Matching passages are highlighted.
 - **Saved views** keep a filter you use often, such as "Unpaid invoices" or "Car", in the sidebar. **Export** downloads a view's documents as one ZIP file with their PDFs and a spreadsheet (CSV) of their details.
+
 ## A document's page
 
 The page shows the PDF preview, the **Details** and the **History**. **Original** downloads the file as it arrived; **PDF** downloads the searchable copy.
@@ -77,7 +102,13 @@ Each detail shows who set it:
 
 **Details found in the document** lists what the AI extracted, such as amounts, due dates, contract terms and policy numbers. Amounts and dates are checked before they are shown.
 
-**History** lists every change, who made it and when. There is no undo button yet: to undo a change, edit the field back.
+Select **Undo** after saving a metadata change. You can also open **History** later and undo the most recent eligible edit, including after a reload. This restores previous values, sharing and AI locks. Undoing a bulk edit restores each document separately. DocuHive skips locked or changed documents and files you no longer own. Older changes recorded before undo was added have no saved lock state.
+
+### Notes
+
+Choose **New note** on a document, type your text and select **Add note**. The newest note appears first. Owners can edit or delete notes. Deletion is permanent. Each document can have up to 50 notes of 4,000 characters each.
+
+Anyone who can open the document in the archive can read and search its notes. Search for text from a note and choose **Match in notes** to jump to it. Notes are included in vault metadata. They do not change the original or PDF.
 
 ### Trash
 
@@ -86,6 +117,8 @@ Each detail shows who set it:
 ## Editing many documents at once
 
 On **Documents**, tick the documents, or **Select all on this page**. An edit bar appears: choose a category, a tag to add or a tag to remove, then **Apply to … documents**. Each change is recorded in every document's history and locked against the AI.
+
+Choose **Undo** in the confirmation to reverse a batch. If another edit or a hold prevents a change, DocuHive reports how many documents it skipped. After the confirmation closes, open an individual document’s **History** to check whether its most recent edit can still be undone.
 
 ## The review queue
 
@@ -139,11 +172,8 @@ Answers only use documents you are allowed to see.
 
 ## Not there yet
 
-- An undo button for edits.
 - **Similar documents** and **Re-run AI** on the document page: built, but not yet shown there.
 - Removing a document from the trash for good.
-- Notes on a document.
-- A compact menu for phones.
 - Letting other AI agents use your knowledge bases (MCP).
 
 ## Choose your categories

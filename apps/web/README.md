@@ -2,6 +2,8 @@
 
 **Overview.** The DocuHive web app: Next.js App Router, TypeScript, Tailwind and shadcn/ui. It talks only to the Python API, through its own same-origin proxy. Run it from the repo root with `make dev`.
 
+For the user-facing steps, see [optional two-factor sign-in](../../docs/user-guide.md#optional-two-factor-authentication), [editing and undo](../../docs/user-guide.md#correcting-details), [notes](../../docs/user-guide.md#notes) and [offline capture](../../docs/setup/mobile.md).
+
 ## What's here
 
 | Path | What it is |

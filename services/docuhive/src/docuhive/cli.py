@@ -16,9 +16,9 @@ from docuhive.config.settings import get_settings
 # included), an auth scheme plus its credential (`Bearer …`, `Basic …`), or a bare word up to
 # the next separator (`password=…`, `"token": "…"`, `dh_session=…`).
 SECRET = re.compile(
-    r"(?i)\b(\w*(?:password|passwd|token|secret|authorization|api_?key|session|cookie))\b"
+    r"(?i)\b(\w*(?:password|passwd|token|secret|authorization|api_?key|session|cookie|totp)|qr|recovery_codes|code)\b"
     r"([\"']?\s*[:=]\s*)"
-    r"(\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'"
+    r"(\[[^\]\n]*\]|\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'"
     r"|(?:(?:bearer|basic|digest|token)\s+)?[^\s\"',;&}]+)"
 )
 

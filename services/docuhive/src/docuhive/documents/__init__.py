@@ -142,7 +142,7 @@ def get_content(doc_id: str, max_chars: int | None = None) -> str:
 
 
 def refresh_tsv(session: Session, doc_id: str) -> None:
-    """Weighted search vector: title A, sender B, content C. PostgreSQL only."""
+    """Weighted search vector: title A, sender and notes B, content C. PostgreSQL only."""
     if session.get_bind().dialect.name != "postgresql":
         return  # ponytail: the SQLite test fake searches the computed vector instead
     # ponytail: content is cut at 1 MB, the tsvector size limit; longer texts lose their tail.
@@ -153,6 +153,9 @@ def refresh_tsv(session: Session, doc_id: str) -> None:
               setweight(to_tsvector(d.fts_config, coalesce(d.title, '')), 'A') ||
               setweight(to_tsvector(d.fts_config, coalesce(
                 (SELECT c.name FROM correspondents c WHERE c.id = d.correspondent_id), '')), 'B') ||
+              setweight(to_tsvector(d.fts_config, coalesce(
+                (SELECT string_agg(n.body, ' ' ORDER BY n.id) FROM notes n
+                 WHERE n.document_id = d.id), '')), 'B') ||
               setweight(to_tsvector(d.fts_config, left(coalesce(d.content, ''), :max)), 'C')
             WHERE d.id = :id
             """
@@ -242,16 +245,103 @@ def apply_metadata(
     provenance: Provenance | None = None,
     force: bool = False,
 ) -> ApplyResult:
+    return _apply(doc_id, patch, actor=actor, provenance=provenance, force=force)[0]
+
+
+class EditConflict(Exception):
+    pass
+
+
+def latest_edit(session: Session, doc_id: str) -> AuditLog | None:
+    reversed_ids = select(AuditLog.reverses_id).where(
+        AuditLog.document_id == doc_id, AuditLog.reverses_id.is_not(None)
+    )
+    return session.scalar(
+        select(AuditLog)
+        .where(
+            AuditLog.document_id == doc_id,
+            AuditLog.action == "metadata",
+            AuditLog.id.not_in(reversed_ids),
+        )
+        .order_by(AuditLog.id.desc())
+        .limit(1)
+    )
+
+
+def edit_owned(
+    doc_id: str,
+    user: CurrentUser,
+    patch: MetadataPatch,
+    *,
+    shared: bool | None = None,
+    undo_id: int | None = None,
+) -> tuple[ApplyResult, int | None]:
+    return _apply(
+        doc_id, patch, actor=f"user:{user.id}", owner_id=user.id, shared=shared, undo_id=undo_id
+    )
+
+
+def _apply(
+    doc_id: str,
+    patch: MetadataPatch,
+    *,
+    actor: str,
+    provenance: Provenance | None = None,
+    force: bool = False,
+    owner_id: int | None = None,
+    shared: bool | None = None,
+    undo_id: int | None = None,
+) -> tuple[ApplyResult, int | None]:
     with db.session() as session:
         doc = _row(session, doc_id, lock=True)
+        if owner_id is not None and (doc.owner_id != owner_id or doc.deleted_at is not None):
+            raise NotFound(doc_id)
         before = _view(session, doc)
         after = before.model_copy(deep=True)
-        result = apply_view(after, patch, actor=actor, force=force)
-        if result.applied:
-            from .holds import check
-
-            check(session, doc_id, result.applied)  # raises Held: nothing is written
+        if undo_id is not None:
+            entry = latest_edit(session, doc_id)
+            if (
+                not entry
+                or entry.id != undo_id
+                or entry.actor != actor
+                or entry.manual_before is None
+                or not entry.before
+                or not entry.after
+            ):
+                raise EditConflict
+            for field, value in entry.before.items():
+                if _jsonable(_field(before, field)) != entry.after[field]:
+                    raise EditConflict
+                if field.startswith("facts."):
+                    if value is None:
+                        after.facts.pop(field[6:], None)
+                    else:
+                        after.facts[field[6:]] = FactValue.model_validate(value)
+                elif field in (*SCALARS, "shared", "correspondent", "tags"):
+                    if field == "document_date" and value:
+                        value = date.fromisoformat(value)
+                    setattr(after, field, value)
+                else:
+                    raise EditConflict
+            # Restore only locks touched by this edit. Other changes to lock state survive.
+            touched = set(entry.before)
+            after.manual_fields = sorted(
+                (set(before.manual_fields) - touched) | (set(entry.manual_before) & touched)
+            )
+            result = ApplyResult(applied=list(entry.before), skipped_manual=[])
+        else:
+            result = apply_view(after, patch, actor=actor, force=force)
+            if shared is not None and shared != before.shared:
+                after.shared = shared
+                result.applied.append("shared")
         unlocked = sorted(set(before.manual_fields) - set(after.manual_fields))
+        changed = sorted(set(result.applied) | set(unlocked))
+        if not changed:
+            return result, None
+        from .holds import check
+
+        check(session, doc_id, changed)
+        doc.shared = after.shared
         for name in SCALARS:
             setattr(doc, name, getattr(after, name))
         if after.language != before.language:
@@ -267,35 +357,34 @@ def apply_metadata(
             if field.startswith("facts."):
                 _write_fact(session, doc_id, field[6:], after.facts.get(field[6:]))
         doc.manual_fields = after.manual_fields
-        if not (result.applied or unlocked):
-            return result
         if provenance and result.applied:
             doc.ai_provenance = {
                 **(doc.ai_provenance or {}),
                 provenance.task: provenance.model_dump(mode="json"),
             }
         doc.updated_at = datetime.now(UTC)
-        changed = result.applied
-        session.add(
-            AuditLog(
-                actor=actor,
-                document_id=doc_id,
-                action="metadata",
-                before={f: _jsonable(_field(before, f)) for f in changed} or None,
-                after={f: _jsonable(_field(after, f)) for f in changed}
-                | ({"unlocked": unlocked} if unlocked else {}),
-            )
+        audit = AuditLog(
+            actor=actor,
+            document_id=doc_id,
+            action="undo" if undo_id else "metadata",
+            before={f: _jsonable(_field(before, f)) for f in changed},
+            after={f: _jsonable(_field(after, f)) for f in changed}
+            | ({"unlocked": unlocked} if unlocked else {}),
+            manual_before=before.manual_fields if owner_id is not None else None,
+            reverses_id=undo_id,
         )
+        session.add(audit)
         session.flush()
+        audit_id = audit.id
         if {"title", "correspondent", "language"} & set(changed):
             refresh_tsv(session, doc_id)
         payload: dict = {"document_id": doc_id, "fields": result.applied, "actor": actor}
-        if unlocked:
+        if unlocked and undo_id is None:
             payload["unlocked"] = unlocked
         jobs.enqueue("document.metadata_changed", payload, queue="ai", in_session=session)
         _meta().queue(session, doc_id)
     _meta().write_or_queue(doc_id)
-    return result
+    return result, audit_id
 
 
 def _field(view: DocumentView, field: str) -> Any:

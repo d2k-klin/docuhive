@@ -30,6 +30,9 @@
 | [`vocabulary.tsx`](vocabulary.tsx) | Tags and senders; rename and merge for administrators |
 | [`account.tsx`](account.tsx) | Password change and links to the other personal settings |
 | [`setup-checklist.tsx`](setup-checklist.tsx) | Every area's setup checks on the dashboard, with the next action for each |
+| [`two-factor.tsx`](two-factor.tsx) | Optional authenticator setup and recovery codes |
+| [`document-notes.tsx`](document-notes.tsx) | Searchable document notes and owner controls |
+| [`undo-edit.tsx`](undo-edit.tsx) | Restore single and bulk edits from history |
 
 ## Extending
 

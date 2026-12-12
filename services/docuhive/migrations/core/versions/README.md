@@ -10,6 +10,7 @@
 | [`0002_knowledge_bases.py`](0002_knowledge_bases.py) | Saved scopes and the explicit local-consumer token flag |
 | [`0003_archive_tools.py`](0003_archive_tools.py) | Custom fields, saved views and near-duplicate pairs |
 | [`0004_document_core.py`](0004_document_core.py) | AI provenance per document and a status index |
+| [`0012_account_edits.py`](0012_account_edits.py) | Optional authenticator state, undo history and note lookup index |
 
 ## Extending
 

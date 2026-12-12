@@ -36,6 +36,7 @@ The NFR-02 hardening checklist from [OA-M8](Developer-OA/05-ops-security-cloud.m
   - Every login issues a new session token, and only its hash is stored.
   - A session lasts 30 days, is renewed while in use, and ends 90 days after sign-in at the latest (`test_login_csrf_cookie_hash_slide_and_logout`).
   - `logout-everywhere` exists; a password change also ends every session and revokes all tokens.
+  - Optional TOTP uses a six-digit code, 30-second steps and one adjacent step on each side. The user row lock serializes consumption of codes. The setup secret is encrypted, bound to the session and expires after ten minutes. The active secret and eight recovery code hashes use a per-user encryption key derived from `DOCUHIVE_SECRET_KEY`. Setup and removal require the password, a browser session and code confirmation. See [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238) and the [OWASP MFA guidance](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html).
   - Login rate limit and the CSRF header are covered by `test_auth_integration.py`.
   - The cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` outside development.
 - [x] **Containers.** All are non-root with read-only root filesystems (writable volumes and tmpfs where needed), use `no-new-privileges`, and drop all Linux capabilities. There are no Docker socket mounts. PostgreSQL and Gotenberg are on an internal-only network.
@@ -63,6 +64,6 @@ The NFR-02 hardening checklist from [OA-M8](Developer-OA/05-ops-security-cloud.m
 
 ## Still open
 
-- **A second sign-in factor.** Sign-in is a password (argon2id, rate-limited) and nothing else; TOTP or passkeys are not built. Until they are, keep DocuHive on the tailnet or LAN only.
+- Passkeys and centralized rate limiting across multiple API replicas remain open. Keep DocuHive on the tailnet or LAN.
 - The ZAP baseline again on the target host, over its HTTPS address.
 - The checks on the target host itself: `ss -tlnp`, and file modes on the real `.env.production`.

@@ -16,3 +16,11 @@ rejected, including SPDX and full-name variants of the license.
 
 No Ghostscript or unpaper library is imported into DocuHive. Their inclusion in
 container images retains their own distribution and license obligations.
+
+## Android capture
+
+The Android app includes [ZXing Core 3.5.4](https://github.com/zxing/zxing/releases/tag/zxing-3.5.4)
+by the ZXing authors under the [Apache License 2.0](LICENSE) for on-device pairing QR decoding.
+The build verifies the Maven Central JAR against SHA-256
+`71de5d89341b5fcf5dd89da7f44e84d825d0e084cdf3ec77c9abe26b0f0ceb13`.
+Include this notice and the license with the APK.

@@ -76,7 +76,7 @@ def test_a_held_document_cannot_change_until_an_administrator_lifts_it(archive):
     act(archive, "lock", alice, id=doc, fields=["title"])
     with pytest.raises(Held, match="Issued invoice"):
         documents.apply_metadata(doc, MetadataPatch(title="Changed"), actor=f"user:{alice.id}")
-    documents.apply_metadata(doc, MetadataPatch(tags_add=["paid"]), actor=f"user:{alice.id}")
+    _, edit_id = documents.edit_owned(doc, alice, MetadataPatch(tags_add=["paid"]))
 
     # Everything held, with a retention date: AI, plugins, people and trash are all refused.
     act(archive, "lock", alice, id=doc, retain=True)
@@ -102,8 +102,18 @@ def test_a_held_document_cannot_change_until_an_administrator_lifts_it(archive):
     bulk = client.post(
         "/api/documents/bulk", json={"ids": [doc], "patch": {"tags_add": ["y"]}}, headers=CSRF
     )
-    assert bulk.json() == {"updated": 0, "skipped": [doc]}
+    assert bulk.json() == {"updated": 0, "skipped": [doc], "undo_ids": {}}
     assert client.post(f"/api/documents/{doc}/trash", headers=CSRF).status_code == 409
+    assert (
+        client.post(
+            f"/api/documents/{doc}/notes", json={"body": "Locked"}, headers=CSRF
+        ).status_code
+        == 409
+    )
+    assert client.post(
+        "/api/documents/undo", json={"undo_ids": {doc: edit_id}}, headers=CSRF
+    ).json()["skipped"] == [doc]
+    assert "paid" in archive.document(doc).tags
 
     # A member cannot lift; an administrator can, with a reason that stays in the history.
     holds = client.get(f"/api/documents/{doc}/holds").json()

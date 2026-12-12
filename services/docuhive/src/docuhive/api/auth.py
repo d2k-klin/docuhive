@@ -12,6 +12,7 @@ from docuhive.auth import (
     _dummy_hash,
     check_csrf,
     current_user,
+    factors,
     hash_password,
     password_hasher,
     token_hash,
@@ -30,6 +31,7 @@ limiter = LoginLimiter()
 
 class Login(BaseModel):
     username: str = Field(min_length=1, max_length=100)
+    code: str | None = Field(default=None, max_length=64)
     password: str = Field(min_length=1, max_length=1024)
 
 
@@ -74,23 +76,133 @@ class TokenList(BaseModel):
     next_cursor: None = None
 
 
-@router.post("/api/auth/login", status_code=204)
-def login(body: Login, request: Request, response: Response) -> None:
-    check_csrf(request)
+def throttle(request: Request, username: str) -> str:
     ip = request.client.host if request.client else "unknown"
-    if not limiter.allowed(body.username, ip):
+    if not limiter.allowed(username, ip):
         raise HTTPException(
             429,
             {"code": "rate_limited", "message": "Try again in 15 minutes.", "details": {}},
             headers={"Retry-After": "900"},
         )
+    return ip
+
+
+class Recheck(BaseModel):
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class Confirmation(Recheck):
+    code: str = Field(min_length=1, max_length=64)
+
+
+class FactorStatus(BaseModel):
+    enabled: bool
+    available: bool
+    remaining: int
+
+
+def browser(request: Request) -> str:
+    raw = request.cookies.get("dh_session")
+    if request.state.token_scopes is not None or not raw or get_settings().auth_disabled:
+        raise HTTPException(403, "Use a signed-in browser for this setting.")
+    return token_hash(raw)
+
+
+@router.get("/api/auth/2fa")
+def factor_status(user: UserDependency, request: Request, response: Response) -> FactorStatus:
+    browser(request)
+    response.headers["Cache-Control"] = "private, no-store"
     with session() as db:
-        user = db.scalar(select(User).where(User.username == body.username))
+        row = db.get_one(User, user.id)
+        return FactorStatus(
+            enabled=bool(row.totp),
+            available=factors.available(),
+            remaining=len(factors.load(row).recovery) if row.totp else 0,
+        )
+
+
+def recheck(row: User, body: Recheck, request: Request) -> str:
+    ip = throttle(request, row.username)
+    if not verify_password(row.pw_hash, body.password):
+        limiter.failed(row.username, ip)
+        raise HTTPException(401, "Current password is incorrect.")
+    return ip
+
+
+@router.post("/api/auth/2fa/setup")
+def setup_factor(
+    body: Recheck, user: UserDependency, request: Request, response: Response
+) -> factors.Setup:
+    key = browser(request)
+    response.headers["Cache-Control"] = "private, no-store"
+    with session() as db:
+        row = db.get_one(User, user.id, with_for_update=True)
+        recheck(row, body, request)
+        if row.totp:
+            raise HTTPException(409, "Two-factor authentication is already on.")
+        return factors.begin(row, key)
+
+
+@router.post("/api/auth/2fa/enable", status_code=204)
+def enable_factor(body: Confirmation, user: UserDependency, request: Request) -> None:
+    change_factor(body, user, request, enable=True)
+
+
+@router.post("/api/auth/2fa/disable", status_code=204)
+def disable_factor(body: Confirmation, user: UserDependency, request: Request) -> None:
+    change_factor(body, user, request, enable=False)
+
+
+def change_factor(body: Confirmation, user: CurrentUser, request: Request, *, enable: bool) -> None:
+    key = browser(request)
+    with session() as db:
+        row = db.get_one(User, user.id, with_for_update=True)
+        ip = recheck(row, body, request)
+        if bool(row.totp) == enable:
+            raise HTTPException(409, "Your sign-in settings changed. Reload this page.")
+        if not factors.verify(row, body.code, enrolling=key if enable else None):
+            limiter.failed(row.username, ip)
+            raise HTTPException(401, "That code is invalid or already used. Try a fresh code.")
+        if not enable:
+            row.totp = None
+        db.execute(
+            delete(AuthSession).where(AuthSession.user_id == user.id, AuthSession.token_hash != key)
+        )
+
+
+@router.post("/api/auth/login", status_code=204)
+def login(body: Login, request: Request, response: Response) -> None:
+    check_csrf(request)
+    ip = throttle(request, body.username)
+    with session() as db:
+        user = db.scalar(select(User).where(User.username == body.username).with_for_update())
+        # A concurrent failed attempt can finish while this request waits for the row.
+        throttle(request, body.username)
         stored = user.pw_hash if user and not user.pw_hash.startswith("!") else _dummy_hash
         valid = verify_password(stored, body.password)
         if user is None or user.pw_hash.startswith("!") or not valid:
             limiter.failed(body.username, ip)
             raise HTTPException(401, "Username or password is incorrect")
+        if user.totp:
+            if not body.code:
+                raise HTTPException(
+                    401,
+                    {
+                        "code": "factor_required",
+                        "message": "Enter an authenticator or recovery code.",
+                        "details": {},
+                    },
+                )
+            if not factors.verify(user, body.code):
+                limiter.failed(body.username, ip)
+                raise HTTPException(
+                    401,
+                    {
+                        "code": "factor_invalid",
+                        "message": "That code is invalid or already used.",
+                        "details": {},
+                    },
+                )
         if password_hasher.check_needs_rehash(user.pw_hash):
             user.pw_hash = password_hasher.hash(body.password)
         raw = secrets.token_urlsafe(32)
@@ -138,10 +250,11 @@ def logout_everywhere(response: Response, user: UserDependency) -> None:
 @router.post("/api/auth/password", status_code=204)
 def password(body: PasswordChange, response: Response, user: UserDependency) -> None:
     with session() as db:
-        row = db.get(User, user.id)
+        row = db.get(User, user.id, with_for_update=True)
         if not row or not verify_password(row.pw_hash, body.current_password):
             raise HTTPException(401, "Current password is incorrect")
         row.pw_hash = hash_password(body.new_password)
+        row.totp_setup = None
         db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
         for token in db.scalars(select(ApiToken).where(ApiToken.user_id == user.id)):
             token.revoked_at = datetime.now(UTC)

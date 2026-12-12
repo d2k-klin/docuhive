@@ -520,6 +520,22 @@ History imports remain a separate, explicit `POST /api/sources/accounts/{id}/bac
 
 ---
 
+Browser login accepts an optional `code` (authenticator or single-use recovery code).
+After a valid password, an enrolled account receives 401 `factor_required` until it
+supplies a code. `GET /api/auth/2fa` reports state. Browser-only POSTs to its
+`setup`, `enable` and `disable` paths require the current password. Starting setup
+does not enable the factor.
+
+Search accepts `mode=fts` or `mode=hybrid` (default). Each result reports
+`note_match` for word matches on a visible note. Notes do not enter embedding text.
+
+Document PATCH returns `undo_id` for a reversible edit. Bulk edits return
+`undo_ids` by document. POST `/api/documents/undo` accepts that mapping, restores
+each owner's latest unchanged edit including manual locks and reports skipped IDs.
+GET and POST `/api/documents/{doc_id}/notes` list and add notes. PATCH and DELETE
+on its `/{note_id}` child change and remove them. Readers follow document visibility,
+writes require ownership. Notes are indexed locally and saved in vault metadata.
+
 `GET /api/documents/overview?timezone=Europe/Berlin` returns the visible stored total,
 the last seven calendar days of additions (oldest first, including today) and the four
 most recently added stored documents. The IANA time zone defaults to UTC. Pending
@@ -531,6 +547,20 @@ and quarantine counts cover only the signed-in owner's files. All counts exclude
 rejects a changed browser account before reading files. Bearer uploads always use
 the authenticated token owner and source `api`; browser sessions require CSRF.
 The configured upload limit applies to the aggregate file bytes, including chunked requests.
+
+### Native capture receipts
+
+`POST /api/upload/mobile` accepts only an upload-only bearer token, up to 20 JPEGs
+in page order or one PDF, up to 50 MiB or the server limit. Multipart `files` and
+optional JSON text field `metadata` (title, category ID, tags) stay out of URLs.
+New documents are private. Duplicates keep their metadata and sharing.
+`202` returns the intake result plus `proof` (HMAC bound to owner, token, ID,
+intake result and digest), `sha256` and `state`. POST the original `document_id`,
+`status` and `proof` as JSON to `/api/upload/mobile/status` using the same token
+for a fresh 202 receipt. No read scope, content or archive listing is granted.
+States are staged, processing, stored, quarantined, trash, linked or unverified.
+Only stored after a fresh vault checksum check matching the local draft permits
+clearing an uploaded copy. The secret key must be configured.
 
 ## 7. Web ownership (`apps/web`)
 

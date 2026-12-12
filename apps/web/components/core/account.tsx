@@ -1,5 +1,6 @@
 "use client";
 
+import { TwoFactor } from "./two-factor";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -112,6 +113,7 @@ export function AccountPage({
             </div>
           </form>
         </Card>
+        <TwoFactor />
         <Card title="More settings">
           <ul className="space-y-2 text-sm">
             <li>

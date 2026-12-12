@@ -145,6 +145,7 @@ def test_upload_stores_in_vault_and_edits_follow(core):
         json={"ids": [doc_id, "01JCMISSINGMISSINGMISSING0"], "patch": {"tags_add": ["car"]}},
         headers=CSRF,
     ).json()
+    assert list(bulk.pop("undo_ids")) == [doc_id]
     assert bulk == {"updated": 1, "skipped": ["01JCMISSINGMISSINGMISSING0"]}
 
     assert core.post(f"/api/documents/{doc_id}/trash", headers=CSRF).status_code == 204
@@ -570,3 +571,161 @@ def test_rebuild_reports_a_folder_without_its_archive(core):
     (next(vault.root().glob(f"*/{doc_id}")) / "archive.pdf").unlink()
     report = rebuild.rebuild()
     assert report.documents == 0 and "archive.pdf is missing" in report.errors[0].error
+
+
+def test_undo_edit_and_unlock_restores_locks_and_vault(core):
+    doc_id = upload(core).json()["document_id"]
+    run(doc_id)
+    path = f"/api/documents/{doc_id}"
+    before = core.get(path).json()
+    patch = {
+        "title": "Edited",
+        "shared": not before["shared"],
+        "document_date": "2026-03-08",
+        "tags_add": ["Important"],
+        "facts": {"total": {"type": "number", "value": "35"}},
+    }
+    first = core.patch(path, json=patch, headers=CSRF).json()["undo_id"]
+    second = core.patch(path, json={"unlock_fields": ["title"]}, headers=CSRF).json()["undo_id"]
+
+    def undo(change):
+        return core.post(
+            "/api/documents/undo", json={"undo_ids": {doc_id: change}}, headers=CSRF
+        ).json()
+
+    assert undo(first)["skipped"] == [doc_id]
+    assert undo(second)["updated"] == 1
+    assert "title" in core.get(path).json()["manual_fields"]
+    assert undo(first)["updated"] == 1
+    assert undo(first)["updated"] == 0
+    restored = core.get(path).json()
+    for field in ("shared", "title", "document_date", "tags", "facts", "manual_fields"):
+        assert restored[field] == before[field]
+    assert core.get(path + "/history").json()[0]["action"] == "undo"
+    assert (
+        json.loads(next(vault.root().glob(f"*/{doc_id}/meta.json")).read_text())["title"]
+        == before["title"]
+    )
+
+
+def test_notes_follow_visibility_and_vault(core):
+    from .test_auth_integration import login
+
+    doc_id = upload(core, shared=True).json()["document_id"]
+    run(doc_id)
+    path = f"/api/documents/{doc_id}/notes"
+    assert core.post(path, json={"body": "  "}, headers=CSRF).status_code == 422
+    for value in ("One", "Two"):
+        assert core.post(path, json={"body": value}, headers=CSRF).status_code == 204
+    notes = core.get(path).json()
+    assert [n["body"] for n in notes] == ["Two", "One"]
+    url = f"{path}/{notes[0]['id']}"
+    assert core.patch(url, json={"body": "Updated"}, headers=CSRF).status_code == 204
+    meta = next(vault.root().glob(f"*/{doc_id}/meta.json"))
+    assert [n["body"] for n in json.loads(meta.read_text())["notes"]] == ["One", "Updated"]
+    login(core, "other")
+    assert core.get(path).json()[0]["body"] == "Updated"
+    assert core.delete(url, headers=CSRF).status_code == 404
+    assert core.post(path, json={"body": "Not allowed"}, headers=CSRF).status_code == 404
+    login(core)
+    assert core.delete(url, headers=CSRF).status_code == 204
+    assert len(json.loads(meta.read_text())["notes"]) == 1
+    assert (
+        core.patch(f"/api/documents/{doc_id}", json={"shared": False}, headers=CSRF).status_code
+        == 200
+    )
+    login(core, "other")
+    assert core.get(path).status_code == 404
+
+
+def test_bulk_undo_respects_later_edits_and_ownership(core):
+    from .test_archive_tools import add
+    from .test_auth_integration import login
+
+    ids = ["bulk1", "bulk2", "bulk3"]
+    for doc_id in ids:
+        add(doc_id, tags=[doc_id], shared=True, vault=core.vault)
+    saved = core.post(
+        "/api/documents/bulk",
+        json={"ids": ids, "patch": {"tags_add": ["energy"], "shared": False}},
+        headers=CSRF,
+    ).json()
+    undo = {"undo_ids": saved["undo_ids"]}
+    assert len(undo["undo_ids"]) == 3
+    login(core, "other")
+    assert core.post("/api/documents/undo", json=undo, headers=CSRF).json()["updated"] == 0
+    login(core)
+    core.patch("/api/documents/bulk2", json={"title": "Newer"}, headers=CSRF)
+    result = core.post("/api/documents/undo", json=undo, headers=CSRF).json()
+    assert result["skipped"] == ["bulk2"] and result["updated"] == 2
+    for doc_id in ids:
+        doc = core.get("/api/documents/" + doc_id).json()
+        if doc_id == "bulk2":
+            assert doc["title"] == "Newer" and not doc["shared"]
+        else:
+            assert doc["tags"] == [doc_id] and doc["shared"]
+
+
+def test_mobile_receipt_is_private_and_requires_verified_vault(core, monkeypatch):
+    from docuhive.config.settings import get_settings
+    from pydantic import SecretStr
+
+    monkeypatch.setattr(get_settings(), "secret_key", SecretStr("synthetic" * 5))
+
+    def issue(scopes):
+        token = core.post(
+            "/api/tokens", json={"name": "phone", "scopes": scopes}, headers=CSRF
+        ).json()["token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    headers = issue(["upload"])
+    endpoint = "/api/upload/mobile"
+    files = {"files": ("document.pdf", PDF, "application/pdf")}
+    assert core.post(endpoint, files=files, headers=CSRF).status_code == 403
+    assert core.post(endpoint, files=files, headers=issue(["upload", "read"])).status_code == 403
+    assert (
+        core.post(endpoint, files={"files": ("a.pdf", b"no")}, headers=headers).status_code == 415
+    )
+    invalid = {"metadata": '{"category":"not-an-option"}'}
+    assert core.post(endpoint, files=files, data=invalid, headers=headers).status_code == 422
+    metadata = {"title": "Power", "category": "utilities/electricity", "tags": ["test"]}
+    response = core.post(
+        endpoint, files=files, data={"metadata": json.dumps(metadata)}, headers=headers
+    )
+    assert response.status_code == 202, response.text
+    result = response.json()
+    doc_id = result["document_id"]
+    assert result["state"] == result["status"] == "staged"
+    receipt = {key: result[key] for key in ("document_id", "proof", "status")}
+    check = endpoint + "/status"
+    other = issue(["upload"])
+    assert core.post(check, json=receipt, headers=other).status_code == 404
+    forged = dict(receipt, status="duplicate")
+    assert core.post(check, json=forged, headers=headers).status_code == 404
+    assert core.get(f"/api/documents/{doc_id}", headers=headers).status_code == 403
+
+    def state():
+        return core.post(check, json=receipt, headers=headers).json()["state"]
+
+    def duplicate():
+        data = {"metadata": '{"title":"Should not overwrite"}'}
+        reply = core.post(endpoint, files=files, data=data, headers=headers).json()
+        assert reply["status"] == "duplicate"
+        return reply["state"]
+
+    assert duplicate() == "staged"
+    pipeline.quarantine(doc_id, "synthetic")
+    assert state() == duplicate() == "quarantined"
+    assert pipeline.retry(doc_id)
+    run(doc_id)
+    assert state() == duplicate() == "stored"
+    with db.session() as session:
+        doc = session.get(Document, doc_id)
+        assert not doc.shared and doc.title == "Power"
+        assert {"title", "category", "tags"} <= set(doc.manual_fields)
+    assert core.post(f"/api/documents/{doc_id}/trash", headers=CSRF).is_success
+    assert state() == duplicate() == "trash"
+    assert core.post(f"/api/documents/{doc_id}/restore", headers=CSRF).is_success
+    original = next(vault.root().glob(f"*/{doc_id}/original.pdf"))
+    original.write_bytes(b"synthetic corruption")
+    assert state() == duplicate() == "unverified"

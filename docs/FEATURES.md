@@ -17,7 +17,8 @@ States:
 | Email filters and triage | Built | Skips newsletters and unwanted senders per account, then lets the AI decide which attachments are real documents. |
 | Mail stays untouched | Built | Never deletes or moves your mail; adding an "imported" label is optional. |
 | Web upload | Works | Upload one or more files by drag and drop, with category and tags set at upload time, and follow each one until it is stored. |
-| Phone capture | Built | An installable web app that takes photos, lets you reorder the pages and uploads them as one document. |
+| Native capture | Built | [Android and iPhone clients](../apps/mobile/README.md) scan into local drafts, queue uploads on paired Wi-Fi and check vault receipts. Physical device validation is pending. |
+| Browser capture | Built | An installable web app that takes photos, lets you reorder the pages and uploads them as one document. |
 | Scanner folder | Built | Picks up files from a NAS folder by polling, because network mounts don't support change notifications. |
 | API upload | Built | Personal API tokens let scripts and iOS Shortcuts upload documents. |
 
@@ -46,7 +47,8 @@ States:
 | Review queue | Built | Asks you about low-confidence results and proposed new tags instead of guessing. |
 | Custom fields | Built | Lets you define your own typed fields (such as a licence plate) that the AI fills in like the built-in details, with optional reminders for dates. |
 | Provenance and locks | Works | Shows whether a person or the AI set each field, with the AI's confidence where it has one, keeps AI from overwriting what a person set, and lets you clear a field or hand it back to the AI. |
-| Bulk edit with undo | Built | Edits many documents at once and records every change; undo is not built yet. |
+| Edit with undo | Works | Restore the last unchanged edit or a batch, including previous sharing settings and field locks. |
+| Document notes | Works | Owners can add, edit and delete notes. Readers can find them in full-text search. |
 | Vocabulary management | Works | Renames and merges senders and tags; saved views and knowledge bases follow, and private names stay private. |
 | Trash | Works | Deleted documents go to a trash you can restore from, keeping their files; permanent removal is not built yet. |
 
@@ -82,7 +84,7 @@ States:
 | Your choice of AI | Built | Runs each AI task locally (Ollama) or with a cloud provider, with fallbacks and budgets. |
 | Privacy routing | Built | Keeps health and identity documents on local models only. |
 | AI audit trail | Built | Records the model, prompt version, tokens and cost of every AI call; each AI-set value links to a "How was this made?" page with the prompt, output and retries. |
-| User accounts | Works | Local accounts with hashed passwords and secure sessions. |
+| User accounts | Works | Local accounts with hashed passwords, optional authenticator codes, single-use recovery codes and secure sessions. |
 | Household sharing | Works | Each document has an owner and can be shared with the household, enforced inside every database query; shared readers see it read-only. |
 | Scoped API tokens | Works | Personal tokens limited to reading or asking knowledge bases, with an explicit flag for local-only consumers. |
 
@@ -97,4 +99,4 @@ States:
 
 ## Not planned for the first version
 
-Document versions, a workflow engine, fine-grained per-user permissions, public share links, a native mobile app and cloud OCR. See [Requirements § Out of scope](REQUIREMENTS.md#7-out-of-scope-v1).
+Document versions, a workflow engine, fine-grained per-user permissions, public share links, native archive browsing, app store distribution and cloud OCR. See [Requirements § Out of scope](REQUIREMENTS.md#7-out-of-scope-v1).

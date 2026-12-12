@@ -14,6 +14,10 @@ def main() -> None:
     for document_id, score, ranks in hits:
         print(f"  {document_id}: {score:.5f}, {ranks}")
     assert [item for item, *_ in rrf(word_matches, [])] == word_matches
+    # A note can supply the only match without contributing embedding text.
+    note_hit = rrf(["matched-in-notes"], [])[0]
+    assert note_hit[2] == [1, None]
+    print("Match in notes:", note_hit[2])
 
 
 if __name__ == "__main__":

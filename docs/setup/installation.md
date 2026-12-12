@@ -40,7 +40,9 @@ DocuHive reads two private files. Neither belongs in the repository.
 - **`/opt/docuhive/.env.production`** (mode 600): images, database password, secret key, HTTPS address and storage paths. The variable list is in the [operations guide](operations.md#prepare-a-linux-host).
 - **`/etc/docuhive/app.env`** (mode 600, owner `docuhive`): AI keys, mail sign-in apps and other private settings. All containers that do work read it; the values from `.env.production` always win. Set `DOCUHIVE_APP_ENV` in `.env.production` to keep it somewhere else.
 
-Create it empty:
+Keep a protected copy of `DOCUHIVE_SECRET_KEY` separately from your database backup. Use at least 32 random bytes. Restoring enrolled authenticator accounts and checking native upload receipts require the original key. See [upgrade and restore guidance](operations.md#keeping-authenticator-access-through-upgrades-and-restores).
+
+Create the private app settings file on a new installation:
 
 ```bash
 sudo install -d -m 755 /etc/docuhive
@@ -127,7 +129,9 @@ Open the HTTPS address and sign in. The dashboard's **Set up your archive** card
 - Notifications
 - Automatic filing, which stays off until the AI has proven itself on your own documents
 
-To add the phone app, follow [capture](mobile.md#install-on-your-phone).
+Sign-in starts with a password alone. Each user can opt into [two-factor authentication](../user-guide.md#optional-two-factor-authentication) in **Settings** after the server key is backed up.
+
+For phone capture, choose between the [installable web page and the native clients](mobile.md). The web page uses a browser session. The native clients use a separate upload-only token per device.
 
 ## 8. Turn on nightly backups
 

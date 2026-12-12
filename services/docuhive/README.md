@@ -2,6 +2,8 @@
 
 **Overview.** The Python package: the FastAPI app, the job worker, the AI agents, the email connectors and the database migrations. Installed with uv; run with `make dev`.
 
+For upgrades, follow the [operations guide](../../docs/setup/operations.md#upgrade-and-roll-back). Core migration `0012_account_edits` adds optional authenticator state and reversible metadata edits. Native [upload receipts](../../docs/shared/contracts.md#native-capture-receipts) also require the persistent server key.
+
 ## What's here
 
 | Path | What it is |

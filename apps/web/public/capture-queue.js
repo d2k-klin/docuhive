@@ -24,11 +24,41 @@ async function transaction(mode, action) {
     db.close();
   }
 }
-export function entries() {
-  return transaction("readonly", (store) => store.getAll());
+function restoreFiles(entry) {
+  if (!entry?.fileBytes) return entry;
+  const { fileBytes, ...rest } = entry;
+  return {
+    ...rest,
+    blobs: fileBytes.map(
+      ({ bytes, name, type, lastModified }) =>
+        new File([bytes], name, { type, lastModified }),
+    ),
+  };
 }
-export function save(entry) {
-  return transaction("readwrite", (store) => store.put(entry));
+export async function entries() {
+  const rows = await transaction("readonly", (store) => store.getAll());
+  return rows.map(restoreFiles);
+}
+export async function save(entry) {
+  try {
+    return await transaction("readwrite", (store) => store.put(entry));
+  } catch (error) {
+    // Some WebKit stores accept ArrayBuffers but abort writes containing File objects.
+    // Prepare the bytes before opening a fresh transaction. Keep native Files elsewhere.
+    if (error?.name === "QuotaExceededError") throw error;
+    const { blobs, ...rest } = entry;
+    const fileBytes = await Promise.all(
+      blobs.map(async (file) => ({
+        bytes: await file.arrayBuffer(),
+        name: file.name,
+        type: file.type,
+        lastModified: file.lastModified,
+      })),
+    );
+    return transaction("readwrite", (store) =>
+      store.put({ ...rest, fileBytes }),
+    );
+  }
 }
 export function remove(id) {
   return transaction("readwrite", (store) => store.delete(id));
@@ -55,7 +85,7 @@ async function claim(id) {
           store.put(claimed);
         }
       };
-      tx.oncomplete = () => resolve(claimed);
+      tx.oncomplete = () => resolve(restoreFiles(claimed));
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
     });

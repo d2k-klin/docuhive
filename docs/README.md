@@ -6,9 +6,11 @@
 
 | Doc | Read it for |
 | --- | --- |
+| [90-second video](video.mp4) · [WebVTT](video.vtt) · [SRT](video.srt) | Follow the [sample insurance renewal](user-guide.md#try-the-renewal-example) from scan to reminder |
 | [setup/installation.md](setup/installation.md) | Installing DocuHive on a home server, in order, from host to first sign-in |
-| [user-guide.md](user-guide.md) | Using DocuHive day to day: adding, finding, correcting and asking |
+| [user-guide.md](user-guide.md) | Signing in with optional 2FA, editing and undoing changes, searching notes and asking questions |
 | [setup/mobile.md](setup/mobile.md) | Phone capture, offline uploads, scanner folders and personal tokens |
+| [Native phone apps](../apps/mobile/) | Android and iPhone setup, local-only uploads and signed builds |
 | [setup/operations.md](setup/operations.md) | Production containers, nightly backups, recovery and upgrades |
 | [setup/nas-wd-ex2-ultra.md](setup/nas-wd-ex2-ultra.md) | Mounting the NAS and securing the generated library |
 | [setup/local-network.md](setup/local-network.md) | The easy option: HTTPS on your home network |

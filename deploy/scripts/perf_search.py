@@ -1,5 +1,6 @@
 """NFR-04 search latency: seed synthetic documents into a disposable `_test` database and time
-`search.hybrid` (words only, the part that runs without an AI provider).
+`search.hybrid`. The default needs no model. --hybrid-titles additionally measures
+one real local vector per title with live query embeddings.
 
     DOCUHIVE_DATABASE_URL=postgresql+psycopg://…/docuhive_test \
       uv run python deploy/scripts/perf_search.py --documents 20000
@@ -8,11 +9,13 @@ Synthetic data only; refuses any database whose name does not end in `_test`.
 """
 
 import argparse
+import math
 import random
 import statistics
 import time
+from typing import Literal
 
-from sqlalchemy import text
+from sqlalchemy import insert, text
 from sqlalchemy.engine import make_url
 
 WORDS = (
@@ -25,7 +28,7 @@ CATEGORIES = ["utilities/electricity", "insurance/health", "finance/banking", "h
 QUERIES = ["electricity invoice", "Versicherung Beitrag", "notice period", "rent", "Stromrechnung"]
 
 
-def seed(count: int) -> None:
+def seed(count: int) -> int:
     from docuhive import db
     from docuhive.auth import create_user
 
@@ -80,29 +83,67 @@ def seed(count: int) -> None:
             )
         )
         session.execute(text("ANALYZE documents"))
+    return owner
 
 
-def measure(rounds: int) -> dict:
+def index_titles(owner: int) -> None:
+    """One real local embedding per synthetic title. Does not benchmark full-body indexing."""
     from docuhive import db, search
+    from docuhive.ai.embeddings import embedder
+    from docuhive.ai.routing import load
+    from docuhive.index.models import DocChunk
+    from docuhive.index.semantic import semantic_search
+
+    emb = embedder()
+    if not emb or not emb.route.local or load().providers[emb.route.provider].kind == "fake":
+        raise RuntimeError("The hybrid benchmark requires a real local embedding route.")
+    with db.session() as session:
+        rows = session.execute(
+            text("SELECT id, title FROM documents WHERE owner_id = :owner ORDER BY id"),
+            {"owner": owner},
+        ).all()
+    for start in range(0, len(rows), 128):
+        batch = rows[start : start + 128]
+        vectors = emb.embed([row.title for row in batch], restricted=True)
+        with db.session() as session:
+            session.execute(
+                insert(DocChunk),
+                [
+                    {
+                        "document_id": row.id,
+                        "chunk_no": 0,
+                        "text": row.title,
+                        "embedding": vector,
+                        "embed_model": str(emb.route),
+                    }
+                    for row, vector in zip(batch, vectors, strict=True)
+                ],
+            )
+    with db.session() as session:
+        session.execute(text("ANALYZE doc_chunks"))
+    search.register_semantic(semantic_search)
+
+
+def measure(owner: int, rounds: int, mode: Literal["fts", "hybrid"]) -> dict:
+    from docuhive import search
     from docuhive.contracts import CurrentUser, SearchFilters
 
-    with db.session() as session:
-        owner = session.execute(
-            text("SELECT owner_id FROM documents WHERE id LIKE 'PERF%' LIMIT 1")
-        ).scalar_one()
     user = CurrentUser(id=owner, username="perf", role="member")
-    search.hybrid(user, "warm up", SearchFilters())
+    for query in QUERIES:
+        search.hybrid(user, query, SearchFilters(), mode=mode)
     timings = []
     for _ in range(rounds):
         for query in QUERIES:
             started = time.perf_counter()
-            search.hybrid(user, query, SearchFilters(), mode="fts")
+            hits = search.hybrid(user, query, SearchFilters(), mode=mode)
+            if mode == "hybrid" and not any(h.semantic_rank for h in hits):
+                raise RuntimeError("No semantic hits. Refusing to report a hybrid time.")
             timings.append((time.perf_counter() - started) * 1000)
     timings.sort()
     return {
         "queries": len(timings),
         "median_ms": round(statistics.median(timings), 1),
-        "p95_ms": round(timings[int(len(timings) * 0.95) - 1], 1),
+        "p95_ms": round(timings[math.ceil(len(timings) * 0.95) - 1], 1),
         "max_ms": round(timings[-1], 1),
     }
 
@@ -112,20 +153,32 @@ def main() -> None:
     parser.add_argument("--documents", type=int, default=20_000)
     parser.add_argument("--rounds", type=int, default=10)
     parser.add_argument("--keep", action="store_true", help="Keep the seeded documents")
+    parser.add_argument(
+        "--hybrid-titles",
+        action="store_true",
+        help="Also measure hybrid search with one real local vector per title",
+    )
     args = parser.parse_args()
+    if args.documents < 1 or args.rounds < 1:
+        parser.error("Use positive document and round counts.")
     from docuhive import db
     from docuhive.config.settings import get_settings
 
     if not (make_url(get_settings().database_url).database or "").endswith("_test"):
         raise SystemExit("Refusing: the database name must end in _test")
-    seed(args.documents)
+    owner = seed(args.documents)
     try:
-        result = measure(args.rounds)
+        if args.hybrid_titles:
+            index_titles(owner)
+        for mode in ("fts", "hybrid") if args.hybrid_titles else ("fts",):
+            result = measure(owner, args.rounds, mode)
+            print({"documents": args.documents, "mode": mode, **result, "target_ms": 500})
     finally:
         if not args.keep:
             with db.session() as session:
-                session.execute(text("DELETE FROM documents WHERE id LIKE 'PERF%'"))
-    print({"documents": args.documents, **result, "target_ms": 500})
+                session.execute(
+                    text("DELETE FROM documents WHERE owner_id = :owner"), {"owner": owner}
+                )
 
 
 if __name__ == "__main__":

@@ -1,17 +1,6 @@
-import { test, expect } from "@playwright/test";
+import { expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-
-test.beforeEach(async ({ page }) => {
-  await page.route("**/api/auth/me", (route) =>
-    route.fulfill({ json: { id: 1, username: "synthetic", role: "member" } }),
-  );
-  await page.route("**/api/upload?**", (route) =>
-    route.fulfill({
-      status: 202,
-      json: { document_id: "synthetic", status: "staged" },
-    }),
-  );
-});
+import { test } from "./server";
 
 test("capture layout and accessible page ordering", async ({ page }) => {
   await page.goto("/capture");
@@ -40,6 +29,7 @@ test("capture layout and accessible page ordering", async ({ page }) => {
 
 test("IndexedDB survives reload and serialises concurrent queue senders", async ({
   page,
+  intake,
 }) => {
   await page.goto("/capture");
   await expect(
@@ -60,18 +50,30 @@ test("IndexedDB survives reload and serialises concurrent queue senders", async 
       attempts: 0,
       nextAttempt: 0,
     });
-    return (await queue.entries()).length;
+    const saved = await queue.entries();
+    const [file] = saved[0].blobs;
+    return {
+      count: saved.length,
+      name: file.name,
+      type: file.type,
+      text: await file.text(),
+    };
   });
-  expect(result).toBe(1);
+  expect(result).toEqual({
+    count: 1,
+    name: "letter.pdf",
+    type: "application/pdf",
+    text: "%PDF-synthetic",
+  });
   let uploads = 0;
-  await page.route("**/api/upload?**", async (route) => {
+  intake.upload = async () => {
     uploads++;
     await new Promise((resolve) => setTimeout(resolve, 50));
-    await route.fulfill({
-      status: 503,
-      json: { error: { code: "intake_unavailable" } },
-    });
-  });
+    return Response.json(
+      { error: { code: "intake_unavailable" } },
+      { status: 503 },
+    );
+  };
   await page.reload();
   await expect(page.getByText("letter.pdf", { exact: true })).toBeVisible();
   await page.evaluate(async () => {
@@ -135,24 +137,20 @@ test("capture reopens offline and sends its durable queue after reconnecting", a
 
 test("photo preparation, rotation and combining preserve page order", async ({
   page,
+  intake,
 }, info) => {
   let uploaded: { names: string[]; combine: string | null } | undefined;
-  await page.route("**/api/upload?**", async (route) => {
-    const request = route.request();
-    const form = await new Request(request.url(), {
-      method: "POST",
-      headers: { "content-type": request.headers()["content-type"] },
-      body: new Uint8Array(request.postDataBuffer()!),
-    }).formData();
+  intake.upload = async (request) => {
+    const form = await request.formData();
     uploaded = {
       names: form.getAll("files").map((file) => (file as File).name),
-      combine: new URL(request.url()).searchParams.get("combine"),
+      combine: new URL(request.url).searchParams.get("combine"),
     };
-    await route.fulfill({
-      status: 202,
-      json: { document_id: "photos", status: "staged" },
-    });
-  });
+    return Response.json(
+      { document_id: "photos", status: "staged" },
+      { status: 202 },
+    );
+  };
   await page.goto("/capture");
   const image = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
@@ -205,15 +203,13 @@ test("photo preparation, rotation and combining preserve page order", async ({
 
 test("another account stays queued and rejected files retain their bytes", async ({
   page,
+  intake,
 }) => {
   let uploads = 0;
-  await page.route("**/api/upload?**", async (route) => {
+  intake.upload = async () => {
     uploads++;
-    await route.fulfill({
-      status: 413,
-      json: { error: { code: "too_large" } },
-    });
-  });
+    return Response.json({ error: { code: "too_large" } }, { status: 413 });
+  };
   await page.goto("/capture");
   await page.evaluate(async () => {
     const modulePath = "/capture-queue.js";

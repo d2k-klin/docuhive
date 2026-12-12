@@ -41,6 +41,27 @@ test("upload, documents, detail, search, quarantine, trash, vocabulary and setti
   await page.goto(`/search?q=${encodeURIComponent("Stadtwerke")}`);
   await expect(page.getByRole("link", { name: title })).toBeVisible();
 
+  await page.getByRole("link", { name: title }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByText("Change undone.")).toBeVisible();
+  await expect(
+    page.getByText("Stadtwerke Muster", { exact: true }),
+  ).toHaveCount(0);
+  const marker = "ArchiveMemo" + Date.now();
+  await page.getByLabel("New note").fill(marker);
+  await page.getByRole("button", { name: "Add note" }).click();
+  await expect(page.getByText(marker, { exact: true })).toBeVisible();
+  await page.goto("/search?q=" + marker);
+  await page.getByRole("link", { name: "Match in notes" }).click();
+  await expect(page.getByText(marker, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Edit note" }).click();
+  await page.getByLabel("Edit note").fill("Corrected note");
+  await page.getByRole("button", { name: "Save note" }).click();
+  await expect(page.getByText("Corrected note", { exact: true })).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Delete note" }).click();
+  await expect(page.getByText("No notes yet.")).toBeVisible();
+
   for (const [path, heading] of [
     ["/documents", "Documents"],
     ["/quarantine", "Quarantine"],

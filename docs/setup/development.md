@@ -15,7 +15,7 @@ make dev
 Open `http://localhost:3000`. The Python API listens on `127.0.0.1:8000`;
 PostgreSQL on `127.0.0.1:5432`; Gotenberg on `127.0.0.1:3001`.
 `GET /api/system/health` is a liveness check. It does not claim that the archive
-backend or storage is ready. The web scaffold is not a completed archive UI.
+backend or storage is ready. Open the dashboard to check storage, processing and setup status.
 
 Configuration defaults come from [the example environment](../../.env.example).
 If you copy it to `.env`, restrict permissions with `chmod 600 .env` and keep it
@@ -54,6 +54,12 @@ When multiple developers share a checkout, set `UV_PROJECT_ENVIRONMENT=.venv-oa`
 for OA commands so dependency synchronization does not replace another track's
 environment. Local sandbox users can set `UV_CACHE_DIR` and `npm_config_cache`
 to writable temporary directories. Do not commit machine-specific paths.
+
+## Capture and sign-in checks
+
+Use a persistent local `DOCUHIVE_SECRET_KEY` of at least 32 random bytes when testing authenticator enrollment or native capture receipts. Use only disposable test accounts. The [UI test guide](../../apps/web/tests/ui/README.md) describes the separate accounts used for sign-in tests.
+
+After a production web build, run `DOCUHIVE_MOBILE_BROWSERS=1 make test-capture` with Chromium and WebKit installed. This adds iPhone and Android emulation. For native client checks, see [mobile tests](../../apps/mobile/tests/README.md).
 
 ## OCR in the worker image
 

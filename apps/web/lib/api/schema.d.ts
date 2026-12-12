@@ -247,6 +247,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/2fa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Factor Status */
+        get: operations["factor_status_api_auth_2fa_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/2fa/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Setup Factor */
+        post: operations["setup_factor_api_auth_2fa_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/2fa/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enable Factor */
+        post: operations["enable_factor_api_auth_2fa_enable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/2fa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disable Factor */
+        post: operations["disable_factor_api_auth_2fa_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -1632,6 +1700,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo */
+        post: operations["undo_api_documents_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/{doc_id}": {
         parameters: {
             query?: never;
@@ -1699,6 +1784,42 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{doc_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Notes */
+        get: operations["list_notes_api_documents__doc_id__notes_get"];
+        put?: never;
+        /** Add Note */
+        post: operations["add_note_api_documents__doc_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{doc_id}/notes/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Note */
+        delete: operations["remove_note_api_documents__doc_id__notes__note_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Note */
+        patch: operations["edit_note_api_documents__doc_id__notes__note_id__patch"];
         trace?: never;
     };
     "/api/documents/{doc_id}/holds": {
@@ -1803,6 +1924,40 @@ export interface paths {
         put?: never;
         /** Upload */
         post: operations["upload_api_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/upload/mobile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Capture Upload */
+        post: operations["capture_upload_api_upload_mobile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/upload/mobile/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Capture Status */
+        post: operations["capture_status_api_upload_mobile_status_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2622,6 +2777,13 @@ export interface components {
             updated: number;
             /** Skipped */
             skipped: string[];
+            /**
+             * Undo Ids
+             * @default {}
+             */
+            undo_ids: {
+                [key: string]: number;
+            };
         };
         /** Capability */
         Capability: {
@@ -2629,6 +2791,25 @@ export interface components {
             id: string;
             /** Label */
             label: string;
+        };
+        /** CaptureReceipt */
+        CaptureReceipt: {
+            /** Document Id */
+            document_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "staged" | "duplicate";
+            /** Proof */
+            proof: string;
+            /** Sha256 */
+            sha256: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "staged" | "processing" | "stored" | "quarantined" | "trash" | "linked" | "unverified";
         };
         /**
          * CatalogueOut
@@ -2715,6 +2896,13 @@ export interface components {
         ChooseStorage: {
             /** Path */
             path: string;
+        };
+        /** Confirmation */
+        Confirmation: {
+            /** Password */
+            password: string;
+            /** Code */
+            code: string;
         };
         /** Created */
         Created: {
@@ -3048,6 +3236,8 @@ export interface components {
         EditResult: {
             document: components["schemas"]["DocumentDetail"];
             result: components["schemas"]["ApplyResult"];
+            /** Undo Id */
+            undo_id: number | null;
         };
         /** EnableIn */
         EnableIn: {
@@ -3100,6 +3290,15 @@ export interface components {
             currency?: string | null;
             /** Confidence */
             confidence?: number | null;
+        };
+        /** FactorStatus */
+        FactorStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /** Available */
+            available: boolean;
+            /** Remaining */
+            remaining: number;
         };
         /** FileOut */
         FileOut: {
@@ -3200,6 +3399,8 @@ export interface components {
         };
         /** HistoryEntry */
         HistoryEntry: {
+            /** Undo Id */
+            undo_id?: number | null;
             /**
              * At
              * Format: date-time
@@ -3473,6 +3674,8 @@ export interface components {
         Login: {
             /** Username */
             username: string;
+            /** Code */
+            code?: string | null;
             /** Password */
             password: string;
         };
@@ -3529,6 +3732,23 @@ export interface components {
              * @default false
              */
             include_private: boolean;
+        };
+        /** NoteInput */
+        NoteInput: {
+            /** Body */
+            body: string;
+        };
+        /** NoteView */
+        NoteView: {
+            /** Body */
+            body: string;
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** PasswordChange */
         PasswordChange: {
@@ -3714,6 +3934,18 @@ export interface components {
             /** Document Ids */
             document_ids: string[];
         };
+        /** ReceiptCheck */
+        ReceiptCheck: {
+            /** Document Id */
+            document_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "staged" | "duplicate";
+            /** Proof */
+            proof: string;
+        };
         /** RecentDocument */
         RecentDocument: {
             /** Id */
@@ -3727,6 +3959,11 @@ export interface components {
              * Format: date-time
              */
             added_at: string;
+        };
+        /** Recheck */
+        Recheck: {
+            /** Password */
+            password: string;
         };
         /** Reclassify */
         Reclassify: {
@@ -3850,6 +4087,8 @@ export interface components {
         };
         /** SearchResult */
         SearchResult: {
+            /** Note Match */
+            note_match: boolean;
             /** Document Id */
             document_id: string;
             /** Title */
@@ -3898,6 +4137,15 @@ export interface components {
             local_only?: boolean | null;
             /** Route */
             route?: string | null;
+        };
+        /** Setup */
+        Setup: {
+            /** Secret */
+            secret: string;
+            /** Qr */
+            qr: string;
+            /** Recovery Codes */
+            recovery_codes: string[];
         };
         /**
          * SetupCheck
@@ -4136,6 +4384,13 @@ export interface components {
             last_used_at: string | null;
             /** Revoked At */
             revoked_at: string | null;
+        };
+        /** UndoRequest */
+        UndoRequest: {
+            /** Undo Ids */
+            undo_ids: {
+                [key: string]: number;
+            };
         };
         /** UserCreate */
         UserCreate: {
@@ -4627,6 +4882,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PhoneLink"];
+                };
+            };
+        };
+    };
+    factor_status_api_auth_2fa_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactorStatus"];
+                };
+            };
+        };
+    };
+    setup_factor_api_auth_2fa_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Recheck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Setup"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enable_factor_api_auth_2fa_enable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_factor_api_auth_2fa_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -7586,6 +7956,7 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
+                mode?: "fts" | "hybrid";
                 limit?: number;
                 category?: string[];
                 document_type?: string[];
@@ -7671,6 +8042,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BulkEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_api_documents_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UndoRequest"];
             };
         };
         responses: {
@@ -7844,6 +8248,134 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HistoryEntry"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_notes_api_documents__doc_id__notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_note_api_documents__doc_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_note_api_documents__doc_id__notes__note_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_note_api_documents__doc_id__notes__note_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doc_id: string;
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -8041,6 +8573,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IngestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    capture_upload_api_upload_mobile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    files: string[];
+                    /** @description JSON with optional title, category ID and tags. */
+                    metadata?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureReceipt"];
+                };
+            };
+        };
+    };
+    capture_status_api_upload_mobile_status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptCheck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureReceipt"];
                 };
             };
             /** @description Validation Error */

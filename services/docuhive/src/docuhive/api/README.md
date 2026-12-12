@@ -19,7 +19,7 @@
 | [`users.py`](users.py) | Administrator user management; data visibility is never elevated by this role |
 | [`vocabulary.py`](vocabulary.py) | Tags and senders: typeahead lists for everyone, rename and merge for administrators |
 | [`views.py`](views.py) | Saved views: named filters, pinning, sharing and the documents they match |
-| [upload.py](upload.py) | Bounded multipart upload for browsers and scoped tokens |
+| [upload.py](upload.py) | Bounded multipart upload for browsers and scoped tokens, plus owner-bound mobile receipts and storage checks |
 
 ## Extending
 

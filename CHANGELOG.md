@@ -4,6 +4,26 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-12
+
+[Watch the 90-second tour](docs/video.mp4) or [try the renewal example](docs/user-guide.md#try-the-renewal-example).
+
+### Upgrade
+
+Follow the [upgrade guide](docs/setup/operations.md#upgrade-and-roll-back) before pairing a phone. Preserve the original `DOCUHIVE_SECRET_KEY` and apply migration `0012_account_edits`. Existing accounts keep their current sign-in flow. Undo applies to eligible edits made after the migration.
+
+### Added
+
+- Native Android and iPhone capture clients add offline drafts, an upload queue, scan warnings, QR pairing and optional device authentication. The server verifies vault storage and reports duplicate, quarantine and trash states before the phone can clear submitted files. The [capture guide](apps/mobile/README.md) covers the signed Android APK, its checksum and iPhone builds from source. Signed iPhone export and physical device checks remain pending.
+- Optional two-factor sign-in under Settings with an authenticator app and eight single-use recovery codes. Existing accounts keep password-only sign-in until they opt in. Back up the server secret key with your recovery materials.
+- Undo for individual and bulk document edits, including prior sharing and AI locks. History offers undo for eligible changes after a reload.
+- Searchable document notes in the archive and vault metadata, with editing and deletion for the document owner.
+
+### Fixed
+
+- Search requests for full-text mode now skip semantic retrieval. The default remains hybrid search.
+- Offline capture can save file bytes in browsers that reject storing files directly in IndexedDB.
+
 ## [0.10.0] - 2026-12-12
 
 ### Added

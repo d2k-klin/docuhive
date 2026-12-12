@@ -138,3 +138,49 @@ def test_read_tokens_and_session_revocation(client):
     assert client.get("/api/auth/sessions").json()["items"]
     assert client.post("/api/auth/logout-everywhere", headers=scenarios.CSRF).status_code == 204
     assert client.get("/api/auth/me").status_code == 401
+
+
+def test_optional_factor(client):
+    scenarios.test_optional_second_factor(client)
+
+
+def test_factor_requires_server_key_and_real_browser(client, monkeypatch):
+    from docuhive.config.settings import get_settings
+
+    scenarios.login(client)
+    monkeypatch.setattr(get_settings(), "secret_key", None)
+    status = client.get("/api/auth/2fa")
+    assert status.json() == {"available": False, "enabled": False, "remaining": 0}
+    assert (
+        client.post(
+            "/api/auth/2fa/setup", json={"password": scenarios.PASSWORD}, headers=scenarios.CSRF
+        ).status_code
+        == 503
+    )
+    token = client.post(
+        "/api/tokens", json={"name": "service", "scopes": ["admin"]}, headers=scenarios.CSRF
+    ).json()["token"]
+    assert (
+        client.get("/api/auth/2fa", headers={"Authorization": "Bearer " + token}).status_code == 403
+    )
+    scenarios.login(client)
+
+
+def test_enrollment_cannot_move_between_browsers(client, monkeypatch):
+    import secrets
+
+    from docuhive.config.settings import get_settings
+    from pydantic import SecretStr
+
+    monkeypatch.setattr(get_settings(), "secret_key", SecretStr(secrets.token_hex(32)))
+    scenarios.login(client)
+    body = {"password": scenarios.PASSWORD}
+    assert client.post("/api/auth/2fa/setup", json=body, headers=scenarios.CSRF).is_success
+    scenarios.login(client)
+    assert (
+        client.post(
+            "/api/auth/2fa/enable", json={**body, "code": "123456"}, headers=scenarios.CSRF
+        ).status_code
+        == 409
+    )
+    assert not client.get("/api/auth/2fa").json()["enabled"]

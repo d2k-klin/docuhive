@@ -80,6 +80,9 @@ def test_user_password_mismatch_never_creates_user(monkeypatch):
     ("line", "secret"),
     [
         ("login password=hunter2 user=a", "hunter2"),
+        ('{"code":"123456"}', "123456"),
+        ('{"recovery_codes":["one","two"]}', "two"),
+        ('{"qr":"data:image/png;base64,private"}', "private"),
         ('{"token": "dh_abc123", "user": "a"}', "dh_abc123"),
         ("Authorization: Bearer eyJ.secret.value", "eyJ.secret.value"),
         ("cookie: dh_session=abcdef; theme=dark", "abcdef"),

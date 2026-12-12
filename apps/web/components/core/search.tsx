@@ -144,7 +144,16 @@ export function SearchPage({ initial }: { initial: string }) {
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
-                {hit.snippet && <Snippet text={hit.snippet} />}
+                {hit.note_match ? (
+                  <Link
+                    href={`/documents/${hit.document_id}#notes`}
+                    className="text-sm text-primary underline"
+                  >
+                    Match in notes
+                  </Link>
+                ) : (
+                  hit.snippet && <Snippet text={hit.snippet} />
+                )}
               </li>
             ))}
           </ol>

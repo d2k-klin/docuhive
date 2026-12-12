@@ -33,6 +33,8 @@ class User(CoreBase):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     username: Mapped[str] = mapped_column(Text, unique=True)
     pw_hash: Mapped[str] = mapped_column(Text)
+    totp: Mapped[str | None] = mapped_column(Text)
+    totp_setup: Mapped[str | None] = mapped_column(Text)
     role: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
@@ -284,6 +286,8 @@ class AuditLog(CoreBase):
     action: Mapped[str] = mapped_column(Text)
     before: Mapped[dict | None] = mapped_column(JSONB)
     after: Mapped[dict | None] = mapped_column(JSONB)
+    manual_before: Mapped[list[str] | None] = mapped_column(JSONB)
+    reverses_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class Job(CoreBase):

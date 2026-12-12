@@ -118,7 +118,8 @@ def test_encrypted_pdf_is_quarantined_with_its_input_kept(owner, tmp_path):
 
 @pytest.mark.req("STO-03")
 def test_database_rebuilt_from_vault_matches_and_is_searchable(owner):
-    from docuhive.contracts import FactValue
+    from docuhive.api.documents import NoteInput, add_note, list_notes
+    from docuhive.contracts import CurrentUser, FactValue
     from docuhive.vault import rebuild
 
     doc_id = ingest_file(owner, "synthetic-bill.txt", b"Synthetic water bill 42.10 EUR")
@@ -132,6 +133,8 @@ def test_database_rebuilt_from_vault_matches_and_is_searchable(owner):
         ),
         actor=f"user:{owner}",
     )
+    me = CurrentUser(id=owner, username="qa-core", role="member")
+    add_note(doc_id, me, NoteInput(body="Rainwater collection"))
     before = documents.get(doc_id)
     with db.session() as session:
         session.execute(
@@ -143,6 +146,7 @@ def test_database_rebuilt_from_vault_matches_and_is_searchable(owner):
     report = rebuild.rebuild()
     assert (report.documents, report.created, report.errors) == (1, 1, [])
     after = documents.get(doc_id)
+    assert [n.body for n in list_notes(doc_id, me)] == ["Rainwater collection"]
     assert after.model_dump(exclude={"added_at"}) == before.model_dump(exclude={"added_at"})
     assert after.added_at == before.added_at
     assert "42.10 EUR" in documents.get_content(doc_id)
@@ -150,7 +154,7 @@ def test_database_rebuilt_from_vault_matches_and_is_searchable(owner):
         hits = session.scalars(
             text(
                 "SELECT id FROM documents WHERE content_tsv @@ "
-                "to_tsquery('dh_simple', 'stadtwerke & water')"
+                "to_tsquery('dh_simple', 'stadtwerke & water & rainwater')"
             )
         ).all()
     assert hits == [doc_id]
@@ -174,3 +178,53 @@ def test_search_finds_stored_text_only_for_people_who_may_see_it(owner):
     other = create_user("qa-other", "synthetic qa password 2026")
     stranger = CurrentUser(id=other, username="qa-other", role="admin")
     assert search_documents(stranger, SearchFilters(), q="stadtwerke gas", limit=5) == []
+
+
+def test_mobile_two_pages_verified_after_real_ocr(owner, tmp_path, monkeypatch):
+    """Native multipart protocol through authentication, PostgreSQL, OCR and vault verification."""
+    import hashlib
+
+    from docuhive.api.app import create_app
+    from fastapi.testclient import TestClient
+
+    from .test_auth_integration import CSRF
+
+    monkeypatch.setenv("DOCUHIVE_SECRET_KEY", "synthetic-test-signing-secret-for-receipts")
+    config.reload()
+    monkeypatch.setattr("docuhive.api.app.start_intelligence", lambda: None)
+    pages = []
+    hashes = []
+    for page in (1, 2):
+        image = Image.new("RGB", (1600, 600), "white")
+        ImageDraw.Draw(image).text(
+            (60, 140), f"INVOICE PAGE {page}", fill="black", font=ImageFont.load_default(size=96)
+        )
+        path = tmp_path / f"page-{page}.jpg"
+        image.save(path, dpi=(300, 300))
+        data = path.read_bytes()
+        hashes.append(hashlib.sha256(data).hexdigest())
+        pages.append(("files", (path.name, data, "image/jpeg")))
+    with TestClient(create_app(), base_url="https://testserver") as client:
+        assert client.post(
+            "/api/auth/login",
+            json={"username": "qa-core", "password": "synthetic qa password 2026"},
+            headers=CSRF,
+        ).is_success
+        token = client.post(
+            "/api/tokens", json={"name": "phone", "scopes": ["upload"]}, headers=CSRF
+        ).json()["token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        url = "/api/upload/mobile"
+        result = client.post(url, files=pages, headers=headers).json()
+        assert result["state"] == "staged"
+        doc_id = result["document_id"]
+        pipeline.process({"document_id": doc_id}, JobContext(1, 1, logging.getLogger("mobile")))
+        receipt = {key: result[key] for key in ("document_id", "proof", "status")}
+        verified = client.post(url + "/status", json=receipt, headers=headers).json()
+        assert verified["state"] == "stored"
+        assert verified["sha256"] == hashlib.sha256("".join(hashes).encode()).hexdigest()
+        assert row(doc_id) == ("stored", None, 2)
+        assert "INVOICE" in documents.get_content(doc_id).upper()
+        duplicate = client.post(url, files=pages, headers=headers).json()
+        assert duplicate["status"] == "duplicate" and duplicate["state"] == "stored"
+        assert duplicate["document_id"] == doc_id

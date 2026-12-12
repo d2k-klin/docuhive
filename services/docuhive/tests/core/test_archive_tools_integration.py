@@ -40,3 +40,21 @@ def test_archive_tools_on_postgres(tools, scenario):
 
 def test_duplicates_on_postgres(tools, monkeypatch):
     scenarios.test_duplicate_scan_and_decisions(tools, monkeypatch)
+
+
+def test_notes_are_searchable_only_while_visible(tools):
+    from .test_auth_integration import CSRF, login
+
+    scenarios.add("noted", vault=tools.vault)
+    url = "/api/documents/noted/notes"
+    assert tools.post(url, json={"body": "Wintergarten"}, headers=CSRF).status_code == 204
+    note = tools.get(url).json()[0]["id"]
+    query = "/api/search?q=Wintergarten"
+    matches = tools.get(query + "&mode=fts").json()
+    assert [r["document_id"] for r in matches] == ["noted"]
+    assert matches[0]["note_match"]
+    login(tools, "other")
+    assert tools.get(query).json() == []
+    login(tools)
+    assert tools.delete(f"{url}/{note}", headers=CSRF).status_code == 204
+    assert tools.get(query).json() == []

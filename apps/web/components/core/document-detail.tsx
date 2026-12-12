@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { DocumentNotes } from "./document-notes";
+import { UndoEdit } from "./undo-edit";
+import { useEffect, useState } from "react";
 import {
   Download,
   History,
@@ -146,16 +148,34 @@ export function DocumentDetailView({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  const [undo, setUndo] = useState<number | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), 8000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+  function restored(message: string) {
+    setUndo(null);
+    setMessage(message);
+    setError("");
+    doc.reload();
+    history.reload();
+  }
+
   async function save(patch: Record<string, unknown>, done: string) {
     setSaving(true);
     setError("");
     setMessage("");
     try {
-      const result = await api<{ document: Detail }>(`/api/documents/${id}`, {
-        method: "PATCH",
-        json: patch,
-      });
+      const result = await api<components["schemas"]["EditResult"]>(
+        `/api/documents/${id}`,
+        {
+          method: "PATCH",
+          json: patch,
+        },
+      );
       doc.setData(result.document);
+      setUndo(result.undo_id);
       setDraft(null);
       setMessage(done);
       history.reload();
@@ -360,7 +380,10 @@ export function DocumentDetailView({
       ) : null}
       {message && (
         <p role="status" className="mb-4 text-sm text-success">
-          {message}
+          {message}{" "}
+          {undo && !editing && !saving && (
+            <UndoEdit ids={{ [id]: undo }} onDone={restored} />
+          )}
         </p>
       )}
       {error && (
@@ -552,6 +575,19 @@ export function DocumentDetailView({
               </dl>
             )}
           </Card>
+          {!d.deleted_at && (
+            <DocumentNotes
+              key={id}
+              id={id}
+              editable={
+                owner &&
+                !d.holds?.some(
+                  (h) => h.fields.includes("*") || h.fields.includes("notes"),
+                )
+              }
+              onChange={history.reload}
+            />
+          )}
           <Origin doc={d} />
           <DocumentAIPanel
             documentId={id}
@@ -604,7 +640,17 @@ export function DocumentDetailView({
                       <span className="tabular text-text-muted">
                         {formatDate(entry.at)}
                       </span>{" "}
-                      {describe(entry, viewerId)}
+                      {describe(entry, viewerId)}{" "}
+                      {entry.undo_id &&
+                        !undo &&
+                        !editing &&
+                        !saving &&
+                        !d.deleted_at && (
+                          <UndoEdit
+                            ids={{ [id]: entry.undo_id }}
+                            onDone={restored}
+                          />
+                        )}
                     </span>
                   </li>
                 ))}
@@ -718,6 +764,14 @@ function describe(entry: HistoryEntry, viewerId: number): string {
       return "Could not be read; kept in quarantine";
     case "ingest.retry":
       return "Sent for reading again";
+    case "note.added":
+      return who + " added a note";
+    case "note.edited":
+      return who + " edited a note";
+    case "note.deleted":
+      return who + " deleted a note";
+    case "undo":
+      return who + " undid changes to " + fields.join(", ").toLowerCase();
     case "trash":
       return `${who} moved it to the trash`;
     case "restore":

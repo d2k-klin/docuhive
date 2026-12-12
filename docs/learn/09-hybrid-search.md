@@ -62,6 +62,8 @@ The page shows indexed, pending, failed and stale counts with the configured
 embedding model. The retrieval test panel and Ask integration are separate work
 in the [knowledge-base plan](../shared/knowledge-bases.md).
 
+In **Search**, a **Match in notes** link means the query matched a visible note through PostgreSQL full-text search. Opening it jumps to the document’s notes. Saving, editing or deleting a note rebuilds the weighted vector alongside the metadata update. Notes carry weight B, the same as senders. They are kept out of the embedding text. See [refresh_tsv](../../services/docuhive/src/docuhive/documents/__init__.py).
+
 ## Try it yourself
 
 1. Reverse one candidate list in the example and compare the two ranks.

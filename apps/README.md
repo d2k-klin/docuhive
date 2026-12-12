@@ -1,13 +1,14 @@
 # `apps`
 
-**Overview.** User-facing applications. Today that is the Next.js web app; a native mobile app is out of scope (the web app installs as a PWA).
+**Overview.** User-facing applications. The web app includes browser capture. The native apps support private Wi-Fi uploads.
 
 ## What's here
 
 | Path | What it is |
 | --- | --- |
 | [`web/`](web/) | The DocuHive web app: Next.js App Router, TypeScript, Tailwind and shadcn/ui |
+| [`mobile/`](mobile/) | Android and iPhone scanners, local pairing and signed file builds |
 
 ## Extending
 
-Add a new app as its own npm workspace under `apps/` and register it in the root `package.json`.
+Add a new JavaScript app as its own npm workspace under `apps/` and register it in the root `package.json`.

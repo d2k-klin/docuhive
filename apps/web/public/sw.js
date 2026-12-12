@@ -1,5 +1,5 @@
 import { flush } from "/capture-queue.js";
-const CACHE = "docuhive-capture-v1";
+const CACHE = "docuhive-capture-v2";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {

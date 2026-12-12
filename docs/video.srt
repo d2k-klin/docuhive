@@ -1,0 +1,155 @@
+1
+00:00:00,310 --> 00:00:02,310
+When does your home insurance renew?
+
+2
+00:00:02,310 --> 00:00:04,260
+And where did you put that letter?
+
+3
+00:00:04,812 --> 00:00:06,337
+Meet DocuHive.
+
+4
+00:00:06,337 --> 00:00:08,337
+One searchable home for your paperwork,
+
+5
+00:00:08,337 --> 00:00:10,257
+on storage you control.
+
+6
+00:00:10,787 --> 00:00:13,162
+Drop in a file, connect your email,
+
+7
+00:00:13,162 --> 00:00:15,997
+or have DocuHive watch your scanner folder.
+
+8
+00:00:16,500 --> 00:00:18,895
+On your phone, photograph the pages,
+
+9
+00:00:18,895 --> 00:00:21,183
+put them in order, and send them together.
+
+10
+00:00:21,183 --> 00:00:23,190
+Even if you start offline.
+
+11
+00:00:23,677 --> 00:00:27,114
+Even a paper letter becomes a searchable PDF.
+
+12
+00:00:27,114 --> 00:00:28,902
+DocuHive spots duplicates
+
+13
+00:00:28,902 --> 00:00:30,517
+and keeps your original.
+
+14
+00:00:31,058 --> 00:00:33,095
+AI can suggest a category,
+
+15
+00:00:33,095 --> 00:00:34,458
+identify the sender,
+
+16
+00:00:34,458 --> 00:00:36,563
+and pick out amounts and dates.
+
+17
+00:00:37,087 --> 00:00:39,912
+Check any details the AI is unsure about.
+
+18
+00:00:39,912 --> 00:00:42,577
+Your corrections stay locked in place.
+
+19
+00:00:43,067 --> 00:00:45,267
+You can undo a single edit or a batch,
+
+20
+00:00:45,267 --> 00:00:47,077
+and leave searchable notes.
+
+21
+00:00:48,108 --> 00:00:49,995
+Search by keyword or meaning.
+
+22
+00:00:49,995 --> 00:00:52,083
+Filter by sender, tag, or date,
+
+23
+00:00:52,083 --> 00:00:53,673
+then save that view.
+
+24
+00:00:54,167 --> 00:00:56,702
+Or ask, “When does my home insurance renew?”
+
+25
+00:00:56,702 --> 00:00:57,939
+April fifteenth.
+
+26
+00:00:57,939 --> 00:01:00,017
+Click through to the letter to check.
+
+27
+00:01:00,548 --> 00:01:02,623
+Turn the deadline into a reminder,
+
+28
+00:01:02,623 --> 00:01:04,393
+and see it on your calendar.
+
+29
+00:01:04,915 --> 00:01:06,253
+Keep documents private
+
+30
+00:01:06,253 --> 00:01:08,265
+or share them with your household.
+
+31
+00:01:08,265 --> 00:01:10,353
+For extra protection, turn on
+
+32
+00:01:10,353 --> 00:01:12,510
+two-factor authentication.
+
+33
+00:01:12,735 --> 00:01:14,273
+Run AI locally,
+
+34
+00:01:14,273 --> 00:01:17,290
+or choose a cloud provider for selected tasks.
+
+35
+00:01:17,850 --> 00:01:20,425
+Schedule backups, export a collection,
+
+36
+00:01:20,425 --> 00:01:21,950
+or open the original files
+
+37
+00:01:21,950 --> 00:01:23,770
+right on your own drive.
+
+38
+00:01:24,267 --> 00:01:26,954
+DocuHive. Find the page that matters.
+
+39
+00:01:26,954 --> 00:01:28,807
+Get started on GitHub.

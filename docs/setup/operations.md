@@ -155,6 +155,8 @@ For a manual `make backup`, export the variables from the trusted backup environ
 
 ## Upgrade and roll back
 
+**Upgrading to 0.11.0.** Back up the database, vault, staging and original server key. Upgrade the API and worker together before pairing a native client. The upgrade helper applies `0012_account_edits` automatically. On a development checkout use `make db-upgrade`. Older audit entries remain visible but cannot be undone. Password-only accounts continue to work unchanged.
+
 1. Keep the current private env file. Check out the next release in `/opt/docuhive`, make a
    second env file with new immutable image tags, and keep storage paths, credentials and
    Compose project name unchanged. Do not combine a PostgreSQL major upgrade with an app update.
@@ -174,3 +176,11 @@ exercises the v0.1.0 schema → current migration path with document metadata, f
 hashes and token scopes preserved; it does not prove a host or NAS recovery.
 
 Run the [drills](../../deploy/drills/README.md) on the target host before a release.
+
+## Keeping authenticator access through upgrades and restores
+
+Apply the core migrations before starting the updated API. Revision `0012_account_edits` leaves existing accounts on password-only sign-in. Optional enrollment needs a persistent `DOCUHIVE_SECRET_KEY` of at least 32 bytes. Keep a separate, protected backup of the original key alongside your disaster recovery plan. Restore that same key with the database. Replacing it makes enrolled authenticator secrets and recovery codes unreadable. Disable enrolled factors before a planned key replacement or downgrade and enroll again afterwards.
+
+For a smoke test, sign in with an existing account, add a note to a synthetic document, find it in search, edit its title and select **Undo**. If using native capture, send a sample and refresh storage status on the phone. Keep its local copy until the receipt says **Stored** and you have opened the correct file in the archive.
+
+A vault rebuild restores document notes from `meta.json`. Account credentials, authenticator state and undo history need the database backup.
