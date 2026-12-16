@@ -4,6 +4,14 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-16
+
+### Fixed
+
+- Standalone web builds now include the optional Mr.D artwork for [Year in review](docs/user-guide.md#year-in-review). The web workspace can build without a separate brand directory, including in the system test image.
+
+This patch includes the [0.12.0 presentation feature](CHANGELOG.md#0120---2026-12-16). No database migration is needed.
+
 ## [0.12.0] - 2026-12-16
 
 ### Added

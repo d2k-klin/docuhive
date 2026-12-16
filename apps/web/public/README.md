@@ -1,6 +1,6 @@
 # `apps/web/public`
 
-**Overview.** Public capture assets, including the service worker and the IndexedDB upload
+**Overview.** Web assets, including the service worker and the IndexedDB upload
 queue shared between it and the capture page. None contains user data.
 
 ## What's here
@@ -12,6 +12,7 @@ queue shared between it and the capture page. None contains user data.
 | [capture-queue.d.ts](capture-queue.d.ts) | Types for the queue used by TypeScript callers |
 | [capture-192.png](capture-192.png) | Small generated app icon |
 | [capture-512.png](capture-512.png) | Large generated maskable app icon |
+| [mr-d-art-7@2x.webp](mr-d-art-7@2x.webp) | Optional Year in review mascot, an exact copy of the [reserved brand asset](../../../assets/brand/LICENSE.md) for standalone web builds |
 
 ## Extending
 

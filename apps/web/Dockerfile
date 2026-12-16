@@ -4,7 +4,6 @@ COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/package.json
 RUN npm ci --ignore-scripts
 COPY apps/web/ apps/web/
-COPY assets/brand/ assets/brand/
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build --workspace apps/web
 

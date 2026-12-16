@@ -14,3 +14,9 @@ def test_brand_files_match_manifest_and_size_budget():
     for name, entry in manifest.items():
         assert hashlib.sha256((BRAND / name).read_bytes()).hexdigest() == entry["sha256"], name
     assert sum((BRAND / name).stat().st_size for name in manifest) < 2 * 1024 * 1024
+
+
+def test_year_review_web_asset_matches_brand():
+    web = BRAND.parents[1] / "apps" / "web" / "public"
+    name = "mr-d-art-7@2x.webp"
+    assert (web / name).read_bytes() == (BRAND / name).read_bytes()

@@ -12,7 +12,7 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
-import mascotArt from "../../../../../assets/brand/mr-d-art-7@2x.webp";
+import mascotArt from "../../../public/mr-d-art-7@2x.webp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { control, checkbox } from "@/lib/ui/control";
