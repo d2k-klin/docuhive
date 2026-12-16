@@ -9,6 +9,7 @@
 | [90-second video](video.mp4) · [WebVTT](video.vtt) · [SRT](video.srt) | Follow the [sample insurance renewal](user-guide.md#try-the-renewal-example) from scan to reminder |
 | [setup/installation.md](setup/installation.md) | Installing DocuHive on a home server, in order, from host to first sign-in |
 | [user-guide.md](user-guide.md) | Signing in with optional 2FA, editing and undoing changes, searching notes and asking questions |
+| [Year in review](user-guide.md#year-in-review) | Choose milestones from your archive and present or download the slides |
 | [setup/mobile.md](setup/mobile.md) | Phone capture, offline uploads, scanner folders and personal tokens |
 | [Native phone apps](../apps/mobile/) | Android and iPhone setup, local-only uploads and signed builds |
 | [setup/operations.md](setup/operations.md) | Production containers, nightly backups, recovery and upgrades |

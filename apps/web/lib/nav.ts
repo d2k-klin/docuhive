@@ -1,4 +1,5 @@
 import {
+  Presentation,
   Smartphone,
   FolderSync,
   FileText,
@@ -139,6 +140,12 @@ export const nav: NavItem[] = [
     href: "/settings/notifications",
     label: "Notifications",
     icon: Bell,
+    section: "intel",
+  },
+  {
+    href: "/year-in-review",
+    label: "Year in review",
+    icon: Presentation,
     section: "intel",
   },
 ];

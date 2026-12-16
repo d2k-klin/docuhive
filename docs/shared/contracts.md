@@ -618,3 +618,13 @@ OA creates each file in OA-M5 as `export function X() { return null }`. From the
 | `DOCUHIVE_MAIL_` | CL | `TOKEN_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` |
 
 Each track has its own `pydantic-settings` class in its own module (`docuhive/config/settings.py` for OA, `docuhive/ai/settings.py` and `docuhive/mail/settings.py` for CL). `.env.example` is a shared touchpoint, with one section per prefix.
+
+### Year in review
+
+OA owns the signed-in `/year-in-review` page and
+`GET /api/documents/year-in-review?year=2026&timezone=Europe/Berlin`.
+The read-only response covers visible stored documents outside trash, by document
+date or local filing date if missing. It returns monthly counts, page and category
+statistics, the prior period count and possible milestones with source references.
+Only dated documents can suggest events. No raw text, amounts or personal details
+are copied onto slides automatically. Confirmation, notes and export stay in the browser.

@@ -27,6 +27,7 @@ from docuhive.contracts import (
 )
 from docuhive.db.models import AuditLog, Correspondent, Document, DocumentTag, Note, Tag
 from docuhive.documents.holds import Held, check
+from docuhive.documents.year_review import YearReview, year_review
 from docuhive.ingest.process import retry
 from docuhive.vault.meta import queue, write_or_queue
 
@@ -259,6 +260,22 @@ class ArchiveOverview(BaseModel):
     quarantined: int
     daily: list[DailyAdditions]
     recent: list[RecentDocument]
+
+
+@router.get("/documents/year-in-review")
+def annual_review(
+    user: UserDependency,
+    year: int = Query(ge=1900, le=9998),
+    timezone: str = Query("UTC", max_length=100),
+) -> YearReview:
+    try:
+        zone = ZoneInfo(timezone)
+    except (ValueError, ZoneInfoNotFoundError) as error:
+        raise problem(422, "invalid_timezone", "Choose a valid time zone.") from error
+    today = datetime.now(zone).date()
+    if year > today.year:
+        raise problem(422, "future_year", "Choose this year or an earlier one.")
+    return year_review(user, year, zone, today)
 
 
 @router.get("/documents/overview")

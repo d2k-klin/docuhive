@@ -13,6 +13,7 @@
 | [`reminders/`](reminders/) | Upcoming deadlines |
 | [`review/`](review/) | Review queue for AI suggestions |
 | [`settings/`](settings/) | Settings: API tokens, custom fields, storage health, AI providers and runs, notifications |
+| [`year-in-review/`](year-in-review/) | Annual archive statistics and milestone presentations |
 | [`views/`](views/) | Saved views and the documents each one matches |
 | [`sources/`](sources/) | Email accounts, backfills and the triage log |
 | [`layout.tsx`](layout.tsx) | The app shell: navigation, theme switch and user menu |

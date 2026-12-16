@@ -195,3 +195,31 @@ On **Documents**, choose a category such as **Finance**, then **Last month** or 
 Dates use the date printed on the document. If it has no document date, the upload date is used instead, including the whole final day of the range. A document without a printed date is labelled **Upload date** in the list.
 
 Choose **Save this view** to pin the selected category and date range to the sidebar. Saved dates stay fixed; choose a new period when you want a different month or quarter. Saving a view does not move, copy or change documents.
+
+## Year in review
+
+Open **Workspace → Year in review** and choose a year. A short presentation is
+ready to preview, with a cover, archive totals, a monthly chart and a toast to
+the year ahead. You can also create a presentation with just your highlights.
+
+- **Check the numbers.** The review counts stored documents you can see, including
+  shared files. It excludes trash and files still being processed. It uses the
+  document date, falling back to the filing date in your time zone for undated
+  files. Page totals include known page counts only. The comparison covers the
+  same period last year, through today for the current year.
+- **Choose your milestones.** A title or the first 4,096 characters of locally
+  extracted text can suggest a home or car purchase, a loan payoff, a new job
+  or a completed course. The rules look for English and German wording on dated
+  documents and show up to three sources per kind of event. A contract might
+  belong to someone else or never have taken effect. Open a source, check the
+  event and year, then tick the box to include it. Edit the wording as needed.
+- **Add personal highlights.** Enter up to five short lines. Each gets a slide.
+  Turn on **Include Mr.D** to add the mascot to the opening and closing slides.
+  Changes stay in this tab and clear when you leave or switch years.
+- **Present or save.** Use **Present**, the arrow keys and Escape. **Download
+  slides** saves a single HTML file. Open it offline, scroll through the slides
+  or use the browser’s Print command to save a PDF with backgrounds enabled.
+
+The deck contains the statistics and the words you include. Source links,
+document titles and unselected suggestions stay in the editor. Review your
+own text before sharing. Anyone with the file can view it.

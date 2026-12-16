@@ -1606,6 +1606,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/year-in-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Annual Review */
+        get: operations["annual_review_api_documents_year_in_review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/overview": {
         parameters: {
             query?: never;
@@ -3244,6 +3261,18 @@ export interface components {
             /** Capabilities */
             capabilities: string[];
         };
+        /** Evidence */
+        Evidence: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+        };
         /** ExportRequest */
         ExportRequest: {
             filters?: components["schemas"]["SearchFilters"];
@@ -4465,6 +4494,32 @@ export interface components {
             name: string;
             /** Documents */
             documents: number;
+        };
+        /** YearReview */
+        YearReview: {
+            /** Year */
+            year: number;
+            /**
+             * Through
+             * Format: date
+             */
+            through: string;
+            /** Monthly */
+            monthly: number[];
+            /** Previous */
+            previous: number;
+            /** Undated */
+            undated: number;
+            /** Pages */
+            pages: number;
+            /** Counted */
+            counted: number;
+            /** Categories */
+            categories: number;
+            /** Suggestions */
+            suggestions: {
+                [key: string]: components["schemas"]["Evidence"][];
+            };
         };
     };
     responses: never;
@@ -7908,6 +7963,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annual_review_api_documents_year_in_review_get: {
+        parameters: {
+            query: {
+                year: number;
+                timezone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearReview"];
                 };
             };
             /** @description Validation Error */

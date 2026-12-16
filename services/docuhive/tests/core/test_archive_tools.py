@@ -608,3 +608,71 @@ def test_date_groups_use_document_date_then_upload_date(tools):
     assert quarter.status_code == 201
     saved = tools.get(f"/api/views/{quarter.json()['id']}/documents")
     assert [d["id"] for d in saved.json()["items"]] == ["prior-quarter"]
+
+
+def test_year_review(tools):
+    path = "/api/documents/year-in-review"
+    query = {"year": 2024, "timezone": "Europe/Berlin"}
+    assert tools.get(path, params={**query, "timezone": "../bad"}).status_code == 422
+    assert tools.get(path, params={"year": 9998}).status_code == 422
+    empty = tools.get(path, params=query).json()
+    assert empty["monthly"] == [0] * 12 and empty["suggestions"] == {}
+    day = date(2024, 2, 29)
+    add("home", day=day, title="Apartment purchase agreement")
+    add("shared", owner=2, shared=True, day=day, title="Letter", category="finance/loans")
+    add("private", owner=2, day=day, title="Employment contract")
+    add("pending", day=day, title="Employment contract")
+    add("trash", day=day, title="Employment contract")
+    add("undated", day=None, title="Employment contract")
+    add("prior", day=date(2023, 12, 31), title="Employment contract")
+    add("earlier", day=date(2022, 5, 1))
+    add("later", day=date(2025, 1, 1))
+    with db.session() as session:
+        session.get(Document, "shared").content = "Das Darlehen wurde vollständig getilgt. SECRET"
+        session.get(Document, "home").pages = 4
+        session.get(Document, "trash").deleted_at = datetime.now(UTC)
+        session.get(Document, "pending").status = "processing"
+        session.get(Document, "undated").added_at = datetime(2023, 12, 31, 23, 30, tzinfo=UTC)
+    response = tools.get(path, params=query)
+    assert response.status_code == 200 and "SECRET" not in response.text
+    data = response.json()
+    assert data["monthly"] == [1, 2] + [0] * 10
+    assert data["previous"] == data["undated"] == data["counted"] == 1
+    assert data["pages"] == 4 and data["categories"] == 2
+    assert {k: [e["id"] for e in v] for k, v in data["suggestions"].items()} == {
+        "home": ["home"],
+        "loan": ["shared"],
+    }
+    assert tools.get(path, params={"year": 2024}).json()["monthly"][0] == 0
+
+
+def test_year_review_cutoff(tools):
+    from docuhive.contracts import CurrentUser
+    from docuhive.documents.year_review import year_review
+
+    for day in [date(2023, 2, 28), date(2023, 3, 1), date(2024, 2, 29), date(2024, 3, 1)]:
+        add(day.isoformat(), day=day, title="Vehicle purchase contract")
+    user = CurrentUser(id=1, username="owner", role="admin")
+    report = year_review(user, 2024, ZoneInfo("UTC"), date(2024, 2, 29))
+    assert report.previous == sum(report.monthly) == 1
+    assert report.suggestions["car"][0].day == report.through
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Monthly loan payment", None),
+        ("Loan balance zero", None),
+        ("Car insurance renewal", None),
+        ("Draft car purchase agreement", None),
+        ("Mortgage paid in full", "loan"),
+        ("Kfz-Kaufvertrag", "car"),
+        ("Kaufvertrag über eine Eigentumswohnung", "home"),
+        ("Certificate of completion", "education"),
+        ("Arbeitsvertrag", "job"),
+    ],
+)
+def test_year_review_signals(text, expected):
+    from docuhive.documents.year_review import signal
+
+    assert signal(text) == expected

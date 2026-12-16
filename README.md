@@ -9,13 +9,11 @@
 [![Runs locally](https://img.shields.io/badge/runs-locally-green.svg)](docs/setup/ai-providers.md)
 [![Status: production-ready](https://img.shields.io/badge/status-production--ready-green.svg)](#project-status)
 
-[Watch the 90-second tour](docs/video.mp4) · [Install DocuHive](docs/setup/installation.md) · [Upgrade to 0.11.0](docs/setup/operations.md#upgrade-and-roll-back) · [Release notes](https://github.com/d2k-klin/docuhive/releases/tag/v0.11.0)
+[Watch the 90-second tour](docs/video.mp4) · [Install DocuHive](docs/setup/installation.md) · [Upgrade to 0.12.0](docs/setup/operations.md#upgrade-and-roll-back) · [Release notes](https://github.com/d2k-klin/docuhive/releases/tag/v0.12.0)
 
-## What’s new in 0.11.0
+## What’s new in 0.12.0
 
-- **Correct a document.** [Undo a single edit or a batch](docs/user-guide.md#correcting-details), including changes to sharing and AI field locks. Add [searchable notes](docs/user-guide.md#notes) without changing the PDF.
-- **Choose how to sign in.** [Two-factor authentication](docs/user-guide.md#optional-two-factor-authentication) is off by default. Each person can enable an authenticator app and save eight single-use recovery codes.
-- **Scan on your phone.** [Browser capture](docs/setup/mobile.md) works offline after the first visit. The [native capture clients](apps/mobile/README.md) add local drafts, Wi-Fi pairing and a fresh vault check before clearing a submitted file.
+Open **Workspace → [Year in review](docs/user-guide.md#year-in-review)** to make a short presentation from your archive. Check suggested milestones against the original documents, add highlights of your own and download the slides for offline viewing.
 
 ## What DocuHive does
 

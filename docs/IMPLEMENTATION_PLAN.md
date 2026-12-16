@@ -454,3 +454,16 @@ Each phase ends in something usable. Estimates assume part-time evenings, about 
   - provenance badges, locks and undo on edits
   - the ⌘K palette and the "Ask about …" entry points
 
+## 15. Year in review
+
+1. Open a personal year-end presentation with the current year selected. Count
+   visible stored documents and compare with the same period a year earlier.
+   Separate document dates from filing dates and avoid claiming personal growth
+   from the number of bills received.
+2. Suggest events from dated titles and locally extracted text. Group related
+   evidence and let the reader open the originals before confirming a milestone.
+3. Build a short slide deck with an activity chart, confirmed milestones, personal
+   highlights, an optional Mr.D and a wish for the next year. Keep source links
+   in the editor and export only presentation content.
+4. Test access boundaries, date cutoffs, ambiguous evidence, empty years,
+   keyboard navigation and offline presentation privacy with synthetic documents.

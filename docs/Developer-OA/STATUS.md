@@ -197,3 +197,9 @@ Plan: [archive tools](../shared/archive-tools.md). Core revision `0003_archive_t
 - Regenerated the API schema and web types. The local non-integration suite passed 587 tests with one blocked DNS warning from the plugin test. The production web build, 10 web unit tests, lint, type checks and 40 capture scenarios passed.
 - Native build 11001 passed Java and Swift policy tests. The signed Android APK verified with the expected version and checksum. The iPhone Release simulator build succeeded. The host has no valid Apple signing identity, so the iPhone client is distributed as source. Phone and NAS acceptance remain open.
 - Refreshed the 90-second tour with synthetic documents, the quieter instrumental, release wording and 39 English subtitle cues. Decoding verified 2,700 frames at 30 fps, stereo audio and a selectable subtitle track.
+
+## Year in review (2026-12-16)
+
+- Added a visibility-filtered annual archive report and a local presentation editor. Milestones require confirmation. The exported slides contain no source links or unselected suggestions.
+- Local checks passed with 598 Python tests, 10 web unit tests, lint, type checks and the production build. The standard browser run passed 12 shell and 30 capture tests and skipped 96 account-dependent cases.
+- The focused browser run passed six year-review scenarios with a synthetic session and fixture data at 375, 768 and 1280 pixels in light and dark modes. Checked accessibility, keyboard presentation, source exclusion and offline loading. Chromium printed the example as seven PDF pages. The PostgreSQL scenario is included for integration CI.

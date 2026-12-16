@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DocuHive",
-    "version": "0.11.0"
+    "version": "0.12.0"
   },
   "paths": {
     "/api/system/health": {
@@ -4872,6 +4872,61 @@
         }
       }
     },
+    "/api/documents/year-in-review": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Annual Review",
+        "operationId": "annual_review_api_documents_year_in_review_get",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9998,
+              "minimum": 1900,
+              "title": "Year"
+            }
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "UTC",
+              "title": "Timezone"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearReview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/documents/overview": {
       "get": {
         "tags": [
@@ -9582,6 +9637,37 @@
         ],
         "title": "EnableIn"
       },
+      "Evidence": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "day"
+        ],
+        "title": "Evidence"
+      },
       "ExportRequest": {
         "properties": {
           "filters": {
@@ -12863,6 +12949,78 @@
           "documents"
         ],
         "title": "VocabularyItem"
+      },
+      "YearReview": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "through": {
+            "type": "string",
+            "format": "date",
+            "title": "Through"
+          },
+          "monthly": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Monthly"
+          },
+          "previous": {
+            "type": "integer",
+            "title": "Previous"
+          },
+          "undated": {
+            "type": "integer",
+            "title": "Undated"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          },
+          "counted": {
+            "type": "integer",
+            "title": "Counted"
+          },
+          "categories": {
+            "type": "integer",
+            "title": "Categories"
+          },
+          "suggestions": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/Evidence"
+              },
+              "type": "array"
+            },
+            "propertyNames": {
+              "enum": [
+                "home",
+                "loan",
+                "car",
+                "education",
+                "job"
+              ]
+            },
+            "type": "object",
+            "title": "Suggestions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "through",
+          "monthly",
+          "previous",
+          "undated",
+          "pages",
+          "counted",
+          "categories",
+          "suggestions"
+        ],
+        "title": "YearReview"
       }
     }
   }

@@ -4,6 +4,18 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-16
+
+### Added
+
+- [Year in review](docs/user-guide.md#year-in-review) turns a year of documents into a short presentation. See monthly activity, page and category counts and a comparison with the same period last year.
+- Review possible milestones such as buying a home or car and paying off a loan. Open the source documents, choose what to include, add personal highlights and optionally invite Mr.D.
+- Present in DocuHive or download a standalone HTML deck for offline viewing and printing to PDF. Source documents and unconfirmed suggestions stay out of the file.
+
+### Upgrade
+
+Update the API and web app together. This release adds no database migration or external service.
+
 ## [0.11.0] - 2026-12-12
 
 [Watch the 90-second tour](docs/video.mp4) or [try the renewal example](docs/user-guide.md#try-the-renewal-example).

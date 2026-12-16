@@ -155,6 +155,8 @@ For a manual `make backup`, export the variables from the trusted backup environ
 
 ## Upgrade and roll back
 
+**Upgrading to 0.12.0.** Update the web app and API together for Year in review. There is no new database migration since 0.11.0. For earlier installations, follow the applicable upgrade notes below.
+
 **Upgrading to 0.11.0.** Back up the database, vault, staging and original server key. Upgrade the API and worker together before pairing a native client. The upgrade helper applies `0012_account_edits` automatically. On a development checkout use `make db-upgrade`. Older audit entries remain visible but cannot be undone. Password-only accounts continue to work unchanged.
 
 1. Keep the current private env file. Check out the next release in `/opt/docuhive`, make a
