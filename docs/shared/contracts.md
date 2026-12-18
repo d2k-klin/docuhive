@@ -130,7 +130,11 @@ class IngestResult(BaseModel):
     # duplicate: document_id is the EXISTING document; nothing new is created
 
 
+MissingField = Literal["essentials", "date", "correspondent", "category", "type", "tags"]
+
+
 class SearchFilters(BaseModel):
+    missing: MissingField | None = None
     categories: list[str] = []
     document_types: list[str] = []
     correspondents: list[str] = []
@@ -364,6 +368,7 @@ def retrieve(user: CurrentUser, query: str, filters: SearchFilters,
 ```
 - `hybrid` with no semantic function registered behaves as `fts`. `mode="semantic"` without one raises `SemanticUnavailable` (the API answers `400 semantic_unavailable`).
 - Fusion is RRF with `k=60` over the top 50 of each list.
+- Optional `missing` selects an absent field. `essentials` matches a missing document date, correspondent, category or type. Tags are optional and have a separate filter. The filing date fallback never fills a missing document date.
 - Permissions and filters are applied in both lists. The semantic function **must** apply `visible_docs(user)` itself. `search.filters.conditions(filters)` is the one filter builder for both sides: ORed within a field, ANDed across fields.
 - `retrieve` is the knowledge-base retrieval ([plan KB-M1](knowledge-bases.md#kb-m1-chunk-level-hybrid-retrieval-oa)): chunk FTS and the registered chunk semantic function (several chunks per document), fused, with at most 3 chunks per document. Only chunked (embedded) documents have chunks.
 

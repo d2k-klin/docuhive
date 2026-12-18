@@ -22,6 +22,7 @@ from docuhive.contracts import (
     CurrentUser,
     DocumentView,
     MetadataPatch,
+    MissingField,
     SearchFilters,
     SourceKind,
 )
@@ -218,9 +219,11 @@ def query_filters(
     source: Annotated[list[SourceKind], Query()] = [],  # noqa: B006
     date_from: date | None = None,
     date_to: date | None = None,
+    missing: MissingField | None = None,
 ) -> SearchFilters:
     """The same filters for the document list and search, as repeatable query parameters."""
     return SearchFilters(
+        missing=missing,
         categories=category,
         document_types=document_type,
         correspondents=correspondent,

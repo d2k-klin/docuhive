@@ -4,6 +4,13 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-18
+
+### Added
+
+- [Voice in Ask](docs/user-guide.md#voice-in-ask) lets you speak one question, hear the response, or dictate an editable draft. On-device speech requires a supported browser, language pack and local voice. Typed questions remain available.
+- [Filing inbox](docs/user-guide.md#filing-inbox) finds incomplete documents by date, sender, type or category. Combine it with a source such as email, pin the view, or search for untagged documents. Year in review links to undated records and can refresh the slides without losing draft highlights.
+
 ## [0.15.0] - 2026-12-18
 
 ### Added

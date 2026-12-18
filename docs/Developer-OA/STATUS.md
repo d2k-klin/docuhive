@@ -227,3 +227,9 @@ Plan: [archive tools](../shared/archive-tools.md). Core revision `0003_archive_t
 
 - Added scoped task counts and verified coverage to the dashboard. Sources distinguishes a finished scan from pending message checks. No schema change.
 - Verified counts for private files, failed and deferred tasks, scoped import IDs and checksum coverage. Passed six focused browser checks in the development and production builds, including progress-bar accessibility and phone-width overflow. The full UI command passed 12 standard checks and 30 capture checks, with 120 account-dependent cases skipped. The README uses production screenshots with synthetic data.
+
+## Voice, filing inbox and review refresh (2026-12-18)
+
+- The shared missing-field filter covers documents, saved views and search. Tests cover permissions, corrected dates, source intersections and optional tags. No schema migration is required.
+- The production Ask build recognized a generated question through a Chrome on-device speech pack, sent one text message, rendered the synthetic response with its citation and completed local speech synthesis. The test supplied an audio track and muted output. Physical microphone and speaker performance remain unverified.
+- Passed 622 offline Python tests and 10 web unit tests. The standard UI command passed 12 checks and 30 capture checks, with 132 account-dependent cases skipped. Another 18 targeted runs on an isolated fixture covered Voice, Filing inbox and Year in review at three widths and two themes, including accessibility checks.

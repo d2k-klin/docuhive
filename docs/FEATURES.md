@@ -66,6 +66,8 @@ States:
 | Knowledge bases | Works | Named, shareable scopes of documents (categories, senders, dates, tags) for chat and other agents. |
 | Saved views | Built | Pins a saved filter, such as "Unpaid invoices" or "Car", to the sidebar and lists the documents it matches. |
 | Filtered export | Built | Exports the documents behind a saved view, knowledge base or filter as one ZIP with their PDFs and a CSV of their details. |
+| Voice in Ask | Built | One spoken question per turn, editable dictation and local read-aloud on supported browsers. |
+| Filing inbox | Built | Finds missing dates, senders, categories and types, with a separate option for untagged documents. |
 | Year in review | Works | Turns visible archive counts, confirmed milestones and personal highlights into a downloadable presentation. |
 | Document list and filters | Works | Browses all documents with filters and paging, and opens each one with a PDF preview, its details and its history. |
 | Agent access (MCP) | Planned | Lets other AI agents search and ask your knowledge bases, with the same permissions. |

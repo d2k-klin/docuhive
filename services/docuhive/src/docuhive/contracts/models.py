@@ -116,7 +116,11 @@ class IngestResult(BaseModel):
     # duplicate: document_id is the EXISTING document; nothing new is created
 
 
+MissingField = Literal["essentials", "date", "correspondent", "category", "type", "tags"]
+
+
 class SearchFilters(BaseModel):
+    missing: MissingField | None = None
     categories: list[str] = []
     document_types: list[str] = []
     correspondents: list[str] = []

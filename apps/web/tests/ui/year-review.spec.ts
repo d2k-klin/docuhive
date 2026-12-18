@@ -19,6 +19,7 @@ test("year review keeps source documents and unconfirmed moments out of the slid
   });
   expect(login.ok()).toBeTruthy();
   let fail = true;
+  let undated = 0;
   await page.route("**/api/documents/year-in-review?*", (route) => {
     if (fail) {
       return route.fulfill({ status: 503 });
@@ -40,7 +41,7 @@ test("year review keeps source documents and unconfirmed moments out of the slid
           ? Array(12).fill(0)
           : [1, 2, 4, 0, 4, 12, 5, 8, 2, 3, 7, 0],
         previous: 33,
-        undated: 0,
+        undated: empty ? 0 : undated,
         pages: empty ? 0 : 120,
         counted: empty ? 0 : 48,
         categories: empty ? 0 : 7,
@@ -70,6 +71,19 @@ test("year review keeps source documents and unconfirmed moments out of the slid
     page.getByRole("button", { name: "Download slides" }),
   ).toBeDisabled();
   await notes.fill("Moved in together\nCelebrated with the whole family");
+  undated = 2;
+  const refresh = page.getByRole("button", { name: "Refresh review" });
+  fail = true;
+  await refresh.click();
+  await expect(page.getByText(/last successful version/)).toBeVisible();
+  fail = false;
+  await refresh.click();
+  await expect(
+    page.getByRole("link", { name: /Review missing dates/ }),
+  ).toHaveAttribute("href", "/documents?missing=date");
+  await expect(notes).toHaveValue(
+    "Moved in together\nCelebrated with the whole family",
+  );
   await expect(page.locator("main img")).toHaveCount(0);
   await page.getByLabel("Include Mr.D").click();
   await expect(page.locator("main img").first()).toBeVisible();

@@ -4178,6 +4178,8 @@ export interface components {
         };
         /** SearchFilters */
         SearchFilters: {
+            /** Missing */
+            missing?: ("essentials" | "date" | "correspondent" | "category" | "type" | "tags") | null;
             /**
              * Categories
              * @default []
@@ -8069,6 +8071,7 @@ export interface operations {
                 source?: components["schemas"]["SourceKind"][];
                 date_from?: string | null;
                 date_to?: string | null;
+                missing?: ("essentials" | "date" | "correspondent" | "category" | "type" | "tags") | null;
             };
             header?: never;
             path?: never;
@@ -8230,6 +8233,7 @@ export interface operations {
                 source?: components["schemas"]["SourceKind"][];
                 date_from?: string | null;
                 date_to?: string | null;
+                missing?: ("essentials" | "date" | "correspondent" | "category" | "type" | "tags") | null;
             };
             header?: never;
             path?: never;

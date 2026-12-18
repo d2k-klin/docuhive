@@ -4,7 +4,7 @@ import type { components } from "@/lib/api/schema";
 import { Button } from "@/components/ui/button";
 import { documentPeriod } from "@/lib/ui/document-periods";
 import { Input } from "@/components/ui/input";
-import { checkbox as checkboxClass } from "@/lib/ui/control";
+import { checkbox as checkboxClass, control } from "@/lib/ui/control";
 
 type Filters = components["schemas"]["SearchFilters"];
 type Taxonomy = components["schemas"]["Taxonomy"];
@@ -17,6 +17,42 @@ export const emptyFilters: Filters = {
   document_ids: [],
   include_trashed: false,
 };
+
+export const gaps = {
+  essentials: "Filing inbox",
+  date: "Missing date",
+  correspondent: "Missing sender",
+  category: "Missing category",
+  type: "Missing type",
+  tags: "No tags",
+} satisfies Record<NonNullable<Filters["missing"]>, string>;
+
+export type Gap = keyof typeof gaps;
+export function GapFilter({
+  value,
+  onChange,
+}: {
+  value?: Gap | "" | null;
+  onChange: (value: Gap | "") => void;
+}) {
+  return (
+    <label className="block w-full sm:w-48">
+      <span className="sr-only">Missing details</span>
+      <select
+        className={control}
+        value={value || ""}
+        onChange={(e) => onChange(e.target.value as Gap | "")}
+      >
+        <option value="">All filing states</option>
+        {Object.entries(gaps).map(([key, text]) => (
+          <option key={key} value={key}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 export function DateShortcuts({
   value,
@@ -105,6 +141,10 @@ export function DocumentFilters({
         Leave a filter empty to include everything in that field. Categories
         include their subcategories.
       </p>
+      <GapFilter
+        value={value.missing}
+        onChange={(missing) => onChange({ ...value, missing: missing || null })}
+      />
       {choices("Categories", "categories", taxonomy.categories)}
       {choices("Document types", "document_types", taxonomy.document_types)}
       {taxonomy.tags.length > 0 &&
