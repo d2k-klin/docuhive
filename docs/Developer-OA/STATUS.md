@@ -247,3 +247,14 @@ No live notification channel was used in these tests.
 Verified custom dates on an existing connection, same-day imports, overlap notice and calendar
 presets in the synthetic mailbox. All 36 Sources browser checks passed across three sizes and
 two themes. The 34 mail tests passed, including the IMAP midnight and partial-day boundaries.
+
+## Responsive archive and dependency refresh (1.0.0)
+
+The layout audit used 35 routes with synthetic content at 375, 768, 1024, 1280, 1440
+and 1920 CSS pixels. Light and dark at the four smaller widths yielded 350 observations
+in total, with no page overflow or uncaught browser errors. The mail setup endpoint
+returned successfully with a connected synthetic account. The production web build,
+lint, web unit tests and dependency audits passed on the updated lockfiles.
+The release workflow waits for checks on the actual main commit before publishing.
+See the [manual checks register](../Developer-QA/manual-checks.md) for all eleven
+outstanding checks. Browser simulations do not establish device or hardware acceptance.

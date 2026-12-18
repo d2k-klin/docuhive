@@ -266,8 +266,9 @@ def test_numbers_have_no_gaps_and_reminders(setup):
     with ThreadPoolExecutor(5) as pool:  # five people pressing Issue at the same moment
         list(pool.map(lambda i: call(archive, "action", "issue", alice, id=i), drafts))
     year = date.today().year
-    numbers = sorted(call(archive, "data", "invoice", alice, id=i)["number"] for i in drafts)
-    assert numbers == [f"RE-{year}-{n:04d}" for n in range(1, 6)]
+    # Lock acquisition order can differ from submission order. Track the overdue draft.
+    numbers = [call(archive, "data", "invoice", alice, id=i)["number"] for i in drafts]
+    assert sorted(numbers) == [f"RE-{year}-{n:04d}" for n in range(1, 6)]
 
     # A reminder only after the due date, then the next one only after a week.
     with archive.registry("steuer-de").db.session() as s:
@@ -281,9 +282,7 @@ def test_numbers_have_no_gaps_and_reminders(setup):
     assert made.goto.startswith("/documents/")
     with pytest.raises(ActionError, match="Wait until"):
         call(archive, "action", "payment_reminder", alice, id=drafts[0])
-    assert [r["number"] for r in call(archive, "data", "receivables", alice)][
-        0
-    ] == f"RE-{year}-0001"
+    assert call(archive, "data", "receivables", alice)[0]["number"] == numbers[0]
 
 
 def test_quotes_become_invoices(setup):

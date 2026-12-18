@@ -104,3 +104,28 @@ body {
     color-mix(in srgb, var(--art-mint) 18%, var(--primary-tint))
   );
 }
+
+/* Stack each record on phones while keeping the table headers and selection controls. */
+@layer components {
+  @media not all and (min-width: 640px) {
+    .document-list,
+    .document-list thead,
+    .document-list tbody {
+      @apply block;
+    }
+    .document-list tr {
+      @apply grid grid-cols-[auto_minmax(0,1fr)] items-start gap-y-1 py-3;
+    }
+    .document-list th:not(.selection),
+    .document-list td:not(.selection) {
+      @apply col-start-2 text-sm;
+      overflow-wrap: anywhere;
+    }
+    .document-list th:not(.selection) ~ th {
+      @apply sr-only;
+    }
+    .document-list td.document-title {
+      @apply py-0 text-base font-medium;
+    }
+  }
+}

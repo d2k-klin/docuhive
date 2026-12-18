@@ -113,7 +113,7 @@ def status(user: CurrentUser, kb_id: int) -> KnowledgeBaseStatus:
         )
         for payload, job_status in jobs:
             doc_id = payload.get("document_id")
-            if doc_id in documents:
+            if isinstance(doc_id, str) and doc_id in documents:
                 latest.setdefault(doc_id, job_status)
     embedded = {r[0] for r in chunks}
     stale = {r[0] for r in chunks if route and r[1] != route}

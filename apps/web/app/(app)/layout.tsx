@@ -23,7 +23,7 @@ export default async function AppLayout({
     .filter((view) => view.pinned)
     .map(({ id, name }) => ({ id, name }));
   return (
-    <div className="min-h-screen md:flex">
+    <div className="min-h-screen lg:flex">
       <Navigation
         role={user.role}
         username={user.username}

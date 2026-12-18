@@ -437,7 +437,9 @@ def rules(user: User) -> dict:
 def setup_status(user: User) -> list[SetupCheck]:
     s = get_mail_settings()
     with db.session() as ses:
-        accs = list(ses.scalars(select(MailAccount).where(MailAccount.owner_id == user.id)))
+        accs = ses.execute(
+            select(MailAccount.address, MailAccount.status).where(MailAccount.owner_id == user.id)
+        ).all()
         imported = ses.scalar(
             select(func.count())
             .select_from(MailAttachment)

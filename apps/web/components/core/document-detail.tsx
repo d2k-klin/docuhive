@@ -391,16 +391,16 @@ export function DocumentDetailView({
           {error}
         </p>
       )}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section
           aria-label="Preview"
-          className="min-h-[60vh] rounded-card border border-border bg-surface"
+          className="min-w-0 rounded-card border border-border bg-surface"
         >
           {d.files.includes("archive") ? (
             <iframe
               title={`Preview of ${d.title || "the document"}`}
               src={fileUrl(id, "archive")}
-              className="h-[75vh] w-full rounded-card"
+              className="block h-[75vh] w-full rounded-card"
             />
           ) : (
             <p className="p-4 text-sm text-text-muted">
@@ -408,7 +408,7 @@ export function DocumentDetailView({
             </p>
           )}
         </section>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-4">
           <Card
             title="Details"
             actions={

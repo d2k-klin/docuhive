@@ -49,28 +49,30 @@ export function OperationsStatus({
       {path !== "/" && problems.length > 0 && (
         <aside
           aria-label="Archive status"
-          className="space-y-2 border-b border-border bg-surface-2 p-4 text-sm"
+          className="border-b border-border bg-surface-2 text-sm"
         >
-          {problems.map((check) => (
-            <p key={check.id} className="flex items-start gap-2">
-              <TriangleAlert
-                aria-hidden="true"
-                className="mt-1 size-4 shrink-0"
-              />
-              <span>
-                {check.message}{" "}
-                {check.action_href && admin && (
-                  <Link
-                    href={check.action_href}
-                    className="text-primary underline"
-                  >
-                    {check.action_label}
-                  </Link>
-                )}
-                {!admin && " Ask your archive administrator to check it."}
-              </span>
-            </p>
-          ))}
+          <div className="mx-auto max-w-7xl space-y-2 px-4 py-3 md:px-6">
+            {problems.map((check) => (
+              <p key={check.id} className="flex items-start gap-2">
+                <TriangleAlert
+                  aria-hidden="true"
+                  className="mt-1 size-4 shrink-0"
+                />
+                <span className="min-w-0 break-words">
+                  {check.message}{" "}
+                  {check.action_href && admin && (
+                    <Link
+                      href={check.action_href}
+                      className="text-primary underline"
+                    >
+                      {check.action_label}
+                    </Link>
+                  )}
+                  {!admin && " Ask your archive administrator to check it."}
+                </span>
+              </p>
+            ))}
+          </div>
         </aside>
       )}
       {children}

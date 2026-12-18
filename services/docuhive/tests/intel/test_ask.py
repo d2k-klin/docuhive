@@ -508,3 +508,27 @@ def test_schedules(core, client, monkeypatch):
     assert client.get(url).json()["items"][0]["next_at"].startswith("2032-03-31T07:00")
     assert client.delete(path).is_success
     assert not client.get(url).json()["items"]
+
+
+def test_revised_booking_requires_dated_payment_and_code(core):
+    def receipt(seat, code="TEST01", payment="10.02.2025", issuer="Flight Co"):
+        return core.docs.add(
+            f"Booking code for test: {code}\nSeat {seat}\fTotal Payment Amount 47 EUR\n"
+            f"Card ({payment}) 47 EUR\n",
+            document_type="receipt",
+            correspondent=issuer,
+            document_date=date(2025, 2, 10),
+            facts={"amount_total": money("47.00")},
+        )
+
+    receipt("1A")
+    receipt("1B")
+    receipt("2C")
+    receipt("3A", code="TEST02")
+    receipt("3B", payment="12.02.2025")
+    receipt("3C", issuer="Another Co")
+    receipt("4D", payment="")
+    result = query_facts(OWNER, None, "amount_total", expenses=True)
+    assert result["repeated_bookings"] == 2
+    assert result["aggregates"][0]["value"] == "235.00"
+    assert query_facts(OWNER, None, "amount_total", agg="list")["row_count"] == 7

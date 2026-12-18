@@ -96,7 +96,7 @@ export default function AnalysesPage() {
         </Card>
       )}
       {list.loading && !list.data ? <Skeleton rows={4} /> : list.error ? <ErrorBox error={list.error} onRetry={list.reload} /> : (
-        <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="grid items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <div className="min-w-0 space-y-4">
             <Card title="Your analyses">
               {list.data?.items.length ? (

@@ -67,6 +67,28 @@ for (const route of routes) {
     await page.evaluate(() => document.fonts.ready);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     const measurements = await page.evaluate(() => {
+      function expectedHeight(el: HTMLElement) {
+        if (["checkbox", "radio"].includes((el as HTMLInputElement).type))
+          return 16;
+        // Mobile touch targets override the desktop size only at the declared breakpoint.
+        for (const [prefix, width] of [
+          ["max-sm", 640],
+          ["max-md", 768],
+        ] as const) {
+          if (innerWidth >= width) continue;
+          if (el.classList.contains(`${prefix}:size-11`)) return 44;
+          if (
+            el.classList.contains(`${prefix}:h-control-lg`) ||
+            el.classList.contains(`${prefix}:!h-control-lg`)
+          )
+            return 40;
+        }
+        if (el.dataset.size === "sm" || el.classList.contains("h-control-sm"))
+          return 32;
+        if (el.dataset.size === "lg" || el.classList.contains("h-control-lg"))
+          return 40;
+        return 36;
+      }
       const controls = Array.from(
         document.querySelectorAll<HTMLElement>(
           'button, input:not([type="hidden"]), select, [role="combobox"]',
@@ -82,16 +104,7 @@ for (const route of routes) {
           height: el.getBoundingClientRect().height,
           // Wrapping controls (tag input, suggestion chips) have a min-height, not a height.
           wrap: el.hasAttribute("data-wrap"),
-          expected: ["checkbox", "radio"].includes(
-            (el as HTMLInputElement).type,
-          )
-            ? 16
-            : el.dataset.size === "sm" || el.classList.contains("h-control-sm")
-              ? 32
-              : el.dataset.size === "lg" ||
-                  el.classList.contains("h-control-lg")
-                ? 40
-                : 36,
+          expected: expectedHeight(el),
         }));
       return {
         controls,

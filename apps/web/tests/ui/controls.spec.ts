@@ -4,6 +4,11 @@ test("inputs, date fields and buttons share the control height and baseline", as
   page,
 }) => {
   await page.goto("/dev/ui");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
   const controls = page.getByTestId("control-row").locator("input, button");
   const boxes = await controls.evaluateAll((elements) =>
     elements.map((element) => {

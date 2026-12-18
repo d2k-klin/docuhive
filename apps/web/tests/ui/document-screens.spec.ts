@@ -8,6 +8,8 @@ test("upload, documents, detail, search, quarantine, trash, vocabulary and setti
     !process.env.DOCUHIVE_UI_TEST_PASSWORD,
     "Requires a synthetic account in the isolated test API with a worker.",
   );
+  // Allow the full 60-second storage wait plus navigation and accessibility scans.
+  test.setTimeout(120_000);
   await page.goto("/login");
   await page
     .getByLabel("Username")

@@ -409,6 +409,14 @@ test("filing inbox combines source, missing details and a pinned view", async ({
     .getByRole("combobox", { name: "Source", exact: true })
     .selectOption("email");
   await expect(page.getByRole("link", { name: "Email invoice" })).toBeVisible();
+  if (page.viewportSize()!.width < 640) {
+    const row = page.getByRole("link", { name: "Email invoice" }).locator("..");
+    expect((await row.boundingBox())!.width).toBeGreaterThan(240);
+    const table = page.locator("main table").first();
+    expect(await table.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+  }
   await verify(page, info, "filing.png");
   await page.getByRole("button", { name: "Save this view" }).click();
   await page.getByRole("button", { name: "Save view", exact: true }).click();

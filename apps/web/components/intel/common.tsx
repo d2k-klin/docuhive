@@ -91,12 +91,18 @@ export function PageHeader({
   return (
     <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold">{title}</h1>
+        <h1 className="break-words text-xl font-semibold">{title}</h1>
         {description && (
-          <p className="text-sm text-text-muted">{description}</p>
+          <p className="mt-1 max-w-prose break-words text-pretty text-sm text-text-muted">
+            {description}
+          </p>
         )}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {actions}
+        </div>
+      )}
     </header>
   );
 }
@@ -109,10 +115,8 @@ export function Page({
   narrow?: boolean;
 }) {
   return (
-    <main
-      className={cn("mx-auto p-4 md:p-6", narrow ? "max-w-3xl" : "max-w-7xl")}
-    >
-      {children}
+    <main className="mx-auto max-w-7xl p-4 md:p-6">
+      {narrow ? <div className="max-w-3xl">{children}</div> : children}
     </main>
   );
 }
@@ -136,7 +140,7 @@ export function Card({
       )}
     >
       {(title || actions) && (
-        <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           {title && (
             <h2 className="min-w-0 break-words text-md font-semibold">
               {title}
@@ -225,9 +229,9 @@ export function ErrorBox({
       role="alert"
       className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-danger bg-surface p-4"
     >
-      <p className="flex items-center gap-2">
-        <XCircle aria-hidden="true" className="size-4 text-danger" />
-        {error.message}
+      <p className="flex min-w-0 items-center gap-2">
+        <XCircle aria-hidden="true" className="size-4 shrink-0 text-danger" />
+        <span className="min-w-0 [overflow-wrap:anywhere]">{error.message}</span>
       </p>
       {onRetry && (
         <Button variant="secondary" onClick={onRetry}>
@@ -269,7 +273,7 @@ export function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="block space-y-1.5">
+    <label className="block min-w-0 space-y-1.5">
       <span className="block text-sm font-medium">{label}</span>
       {children}
       {help && <span className="block text-xs text-text-muted">{help}</span>}

@@ -6,9 +6,9 @@ import { checkbox } from "@/lib/ui/control";
 export default function UI() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
-    <main className="p-6">
+    <main className="p-4 md:p-6">
       <h1 className="mb-6 text-xl font-semibold">Interface controls</h1>
-      <div data-testid="control-row" className="flex items-start gap-2">
+      <div data-testid="control-row" className="flex items-start gap-2 overflow-x-auto p-2 [&>input]:min-w-40">
         <Input aria-label="Text" placeholder="Text" />
         <Input aria-label="Date" type="date" />
         <Button type="button">Primary</Button>

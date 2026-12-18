@@ -79,6 +79,9 @@ test("archive activity, recent links, setup and compact navigation", async ({
     page.getByText("Document categories", { exact: false }).first(),
   ).toBeVisible();
   await page.getByRole("button", { name: "Show less" }).click();
+  const compact = page.getByRole("button", { name: "Open menu" });
+  if (page.viewportSize()!.width < 1024) await expect(compact).toBeVisible();
+  else await expect(compact).toBeHidden();
   await openNavigation(page);
   await expect(page.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
     "aria-current",

@@ -150,42 +150,44 @@ export function UploadPage() {
   }, [items, poll]);
 
   return (
-    <Page narrow>
+    <Page>
       <PageHeader
         title="Upload"
         description="Uploaded files are read, sorted and stored exactly like mail and scans."
       />
-      <div className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Category" help="Optional. Locked against the AI.">
-            <select
-              className={control}
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              <option value="">Let the AI decide</option>
-              {taxonomy.data?.categories
-                .filter((c) => c.enabled !== false)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
-                ))}
-            </select>
-          </Field>
-          <Field label="Tags" help="Optional, separated by commas.">
-            <Input value={tags} onChange={(e) => setTags(e.target.value)} />
-          </Field>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="min-w-0 space-y-4 rounded-card border border-border bg-surface p-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <Field label="Category" help="Optional. Locked against the AI.">
+              <select
+                className={control}
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                <option value="">Let the AI decide</option>
+                {taxonomy.data?.categories
+                  .filter((c) => c.enabled !== false)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+            <Field label="Tags" help="Optional, separated by commas.">
+              <Input value={tags} onChange={(e) => setTags(e.target.value)} />
+            </Field>
+          </div>
+          <label className="flex min-h-5 items-center gap-2">
+            <input
+              type="checkbox"
+              className={checkbox}
+              checked={combine}
+              onChange={(e) => setCombine(e.target.checked)}
+            />
+            Combine several photos into one document
+          </label>
         </div>
-        <label className="flex min-h-5 items-center gap-2">
-          <input
-            type="checkbox"
-            className={checkbox}
-            checked={combine}
-            onChange={(e) => setCombine(e.target.checked)}
-          />
-          Combine several photos into one document
-        </label>
         <div
           className={
             "flex min-h-32 flex-col items-center justify-center gap-3 rounded-card border border-dashed p-6 text-center " +
@@ -220,7 +222,7 @@ export function UploadPage() {
           />
         </div>
         {items.length > 0 && (
-          <ul className="space-y-2" aria-live="polite">
+          <ul className="space-y-2 lg:col-span-2" aria-live="polite">
             {items.map((item) => (
               <li
                 key={item.key}
