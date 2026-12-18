@@ -184,6 +184,12 @@ test("provider sign-in is primary and missing Outlook setup has usable instructi
   await expect(
     page.getByText(connection.oauth_redirects.microsoft, { exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Outlook setup guide" }),
+  ).toHaveAttribute(
+    "href",
+    /mail-accounts\.md#3-outlook-hotmail-live-microsoft$/,
+  );
   await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
   if (testInfo.project.name.endsWith("dark"))
     await page.locator("html").evaluate((el) => el.classList.add("dark"));
@@ -235,6 +241,12 @@ test("custom mailbox settings and missing encryption key are handled before conn
       .getByRole("alert")
       .filter({ hasText: /refused the login|Mail credential storage/ }),
   ).toContainText("Mail credential storage needs setting up first");
+  await expect(
+    page.getByRole("link", { name: "encryption setup guide" }),
+  ).toHaveAttribute(
+    "href",
+    /mail-accounts\.md#1-create-the-encryption-key-once$/,
+  );
   await expect(
     page.getByRole("button", { name: "Connect mailbox", exact: true }),
   ).toBeDisabled();

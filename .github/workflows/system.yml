@@ -12,6 +12,10 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        width: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '[375,768,1280]' || '["smoke"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -28,6 +32,8 @@ jobs:
       - run: make qa-check qa-corpus qa-up qa-contracts qa-system
       - if: github.event_name == 'workflow_dispatch'
         run: make qa-e2e qa-provider-smoke qa-bundle
+        env:
+          QA_BROWSER_ARGS: --project=${{ matrix.width }}-light --project=${{ matrix.width }}-dark
       - if: github.event_name == 'push'
         run: make qa-e2e-smoke
       - run: make qa-trace
@@ -39,7 +45,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: qa-system-evidence
+          name: qa-system-evidence-${{ matrix.width }}
           path: |
             tmp/qa/*.json
             tmp/qa/*.log

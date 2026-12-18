@@ -151,7 +151,7 @@ qa-boundaries:
 	$(QA_RUN) lint-imports --no-cache
 
 qa-e2e:
-	$(QA_RUN) python tests/system/tools/browser.py
+	$(QA_RUN) python tests/system/tools/browser.py $(QA_BROWSER_ARGS)
 
 qa-e2e-smoke:
 	$(QA_RUN) python tests/system/tools/browser.py --grep @smoke

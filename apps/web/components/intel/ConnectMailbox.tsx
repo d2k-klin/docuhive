@@ -23,6 +23,9 @@ type Known = {
   href?: string;
 };
 
+const MAIL_GUIDE =
+  "https://github.com/d2k-klin/docuhive/blob/main/docs/setup/mail-accounts.md";
+
 // Mail services whose IMAP server follows from the address. Outlook.com takes no IMAP passwords.
 const KNOWN: Known[] = [
   {
@@ -176,13 +179,16 @@ function OAuthHelp({
               : "Add delegated Mail.Read, User.Read and offline_access permissions, then create a client secret."}
           </li>
           <li>
-            Add the client ID and secret to the server environment, then restart
-            DocuHive:
-            <code className="mt-1 block break-all rounded bg-surface p-2 text-xs text-text">
-              DOCUHIVE_MAIL_{google ? "GOOGLE" : "MS"}_CLIENT_ID
-              <br />
-              DOCUHIVE_MAIL_{google ? "GOOGLE" : "MS"}_CLIENT_SECRET
-            </code>
+            Save the client ID and secret on the server as shown in the{" "}
+            <a
+              className="text-primary underline"
+              href={`${MAIL_GUIDE}#${google ? "2-gmail" : "3-outlook-hotmail-live-microsoft"}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {google ? "Gmail" : "Outlook"} setup guide
+            </a>
+            , then restart DocuHive.
           </li>
         </ol>
         <Button
@@ -360,10 +366,17 @@ export function ConnectMailbox({
               </p>
               <p>
                 An administrator must run <code>docuhive mail gen-key</code>,
-                save the result as{" "}
-                <code className="break-all">DOCUHIVE_MAIL_TOKEN_KEY</code> in
-                the server environment, then restart DocuHive. This keeps
-                mailbox passwords and sign-in tokens encrypted.
+                save the key on the server following the{" "}
+                <a
+                  className="text-primary underline"
+                  href={`${MAIL_GUIDE}#1-create-the-encryption-key-once`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  encryption setup guide
+                </a>
+                , then restart DocuHive. This keeps mailbox passwords and
+                sign-in tokens encrypted.
               </p>
               <Button
                 type="button"

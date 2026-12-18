@@ -836,3 +836,59 @@ def test_filing_inbox(tools):
     assert tools.get(path).json()["total"] == 0
     login(tools, "other")
     assert [row["id"] for row in tools.get(path).json()["items"]] == ["private"]
+
+
+def test_storage_choice_failure_restores_bound_vault(storage_root, monkeypatch):
+    from docuhive import vault
+    from docuhive.vault import storage
+
+    storage.create("", "first")
+    original_id = storage.choose("first")
+    original_root = vault.root()
+    with pytest.raises(storage.Refused, match="already exists"):
+        storage.create("", "first")
+    with pytest.raises(storage.Refused, match="no longer exists"):
+        storage.listing("missing")
+    with pytest.raises(storage.Refused, match="can't create"):
+        storage.create("missing", "child")
+    storage.create("", "second")
+
+    def fail_init():
+        raise OSError("share disappeared")
+
+    monkeypatch.setattr(vault, "init", fail_init)
+    with pytest.raises(OSError, match="share disappeared"):
+        storage.choose("second")
+    assert vault.root() == original_root
+    assert vault._bound_id() == original_id
+    assert storage.state(original_root) == "this_vault"
+
+
+def test_storage_refuses_failed_write_probe(storage_root, monkeypatch):
+    from pathlib import Path
+
+    from docuhive.vault import storage
+
+    storage.create("", "readonly")
+
+    def refuse(*args):
+        raise PermissionError("read-only")
+
+    monkeypatch.setattr(Path, "write_bytes", refuse)
+    with pytest.raises(storage.Refused, match="can't write"):
+        storage.choose("readonly")
+    assert not list((storage_root / "readonly").iterdir())
+
+
+def test_periodic_health_distinguishes_missing_and_corrupt_metadata(tools):
+    for name in ("broken", "missing"):
+        add(name, vault=tools.vault)
+    (tools.vault / "2026/broken/meta.json").write_bytes(b"\xff")
+    (tools.vault / "2026/missing/meta.json").unlink()
+    health.periodic_check({"full": False}, None)
+    report = health.last()
+    assert report and not report.full
+    assert {(p.document_id, p.kind) for p in report.problems} == {
+        ("missing", "meta_missing"),
+        ("broken", "meta_invalid"),
+    }
