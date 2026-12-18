@@ -321,3 +321,89 @@ def test_saved_analysis_runs_as_job(core, fake, client, invoices):
     core.jobs.run({"analyses.run"})
     res = client.get(f"/api/analyses/{aid}").json()["last_result"]
     assert res["facts_rows"] and [c["document_id"] for c in res["citations"]] == invoices[:2]
+
+
+def test_dated_invoice_answer_checks_receipt_heading_and_cites_exact_total(core, fake, client):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from docuhive.ai.settings import get_ai_settings
+
+    today = datetime.now(ZoneInfo(get_ai_settings().tz)).date()
+    model = fake(script=[{"text": "No matches"}])
+    doc = core.docs.add(
+        "Sample Workshop\nRechnung \nRechnungs - Nr. 123\nGesamt 33,41",
+        document_type="receipt",
+        manual_fields=["document_type"],
+        document_date=today,
+        correspondent="Sample Workshop",
+        facts={"amount_total": money("33.41")},
+    )
+    core.docs.add("Receipt with an invoice reference", document_type="receipt", document_date=today)
+    core.docs.add("Invoice", document_type="invoice", document_date=today, owner_id=2, shared=False)
+    core.docs.add("Invoice", document_type="invoice", document_date=today, deleted=True)
+    sid = client.post("/api/chat/sessions", json={}).json()["id"]
+    response = client.post(
+        f"/api/chat/sessions/{sid}/messages",
+        json={"content": "What's today's invoice, how much do I owe and to whom?"},
+    )
+    events = parse_sse(response.text)
+    answer = next(e["text"] for kind, e in events if kind == "token")
+    assert "Sample Workshop" in answer and "EUR 33.41" in answer and "receipt" in answer
+    assert [e["document_id"] for kind, e in events if kind == "citation"] == [doc]
+    assert [e["name"] for kind, e in events if kind == "tool_call"] == [
+        "search_documents",
+        "read_document",
+        "query_facts",
+    ]
+    assert model.calls == []
+    assert events[-1][1]["uncited"] is False
+    stored = client.get(f"/api/chat/sessions/{sid}/messages").json()["items"][-1]
+    assert (
+        stored["citations"] == [doc]
+        and stored["tool_calls"][-1]["result"]["rows"][0]["value"] == "33.41"
+    )
+
+
+def test_invoice_day_scope_and_ambiguity(core, fake):
+    from docuhive.agents.tools.invoices import invoice_day
+
+    day = date(2025, 2, 5)
+    assert invoice_day("Which invoice is from today and who should I pay?", day) == day
+    assert invoice_day("Invoice from 05.02.2025?", day) == day
+    assert invoice_day("Invoices due today?", day) is None
+    assert invoice_day("Invoice from a named bank today?", day) is None
+    assert invoice_day("invoice 2025-02-31", day) is None
+    a = core.docs.add("Invoice", document_date=day, document_type="invoice")
+    b = core.docs.add("Invoice #123", document_date=day, document_type="receipt")
+    model = fake(script=[{"text": "No matches"}])
+    question = "Invoice from 2025-02-05?"
+    multi = run(ask(OWNER, [], question))[-1]
+    assert "Which issuer" in multi["text"] and {c["document_id"] for c in multi["citations"]} == {
+        a,
+        b,
+    }
+    one = run(ask(OWNER, [], question, scope=SearchFilters(document_ids=[a])))[-1]
+    assert "no confirmed total" in one["text"] and b not in one["text"]
+    assert model.calls == []
+    none = run(ask(OWNER, [], question, scope=SearchFilters(categories=["health"])))[-1]
+    assert none["text"].strip() == "No matches"
+
+
+def test_mixed_route_uses_local_invoice_lookup_without_exposing_restricted_history(
+    core, fake, monkeypatch
+):
+    use_routing(monkeypatch, tasks={"chat": {"route": "cloud/m", "fallback": ["local/m"]}})
+    cloud = fake("cloud/m", script=[{"text": "Restricted"}])
+    core.docs.add("Invoice", document_type="invoice", document_date=date(2025, 2, 1))
+    core.docs.add(
+        "Invoice", category="health", document_type="invoice", document_date=date(2025, 2, 2)
+    )
+    assert run(ask(OWNER, [], "Invoice 2025-02-01?"))[-1]["local"]
+    assert not cloud.calls
+    answer = run(ask(OWNER, [], "Invoice 2025-02-02?"))[-1]
+    assert answer["local"] and answer["citations"] and not cloud.calls
+    fake("local/m", script=[{"text": "Local follow-up"}])
+    history = [{"role": "assistant", "content": answer["text"]}]
+    follow = run(ask(OWNER, history, "What is it about?"))[-1]
+    assert follow["local"] and not cloud.calls

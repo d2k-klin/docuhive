@@ -2,12 +2,15 @@
 
 import re
 from collections.abc import AsyncIterator
-from datetime import date
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from docuhive import documents
 from docuhive.agents.base import run_agent
-from docuhive.agents.tools import build_tools
+from docuhive.agents.tools import build_tools, restricted_doc_ids
+from docuhive.agents.tools.invoices import dated_answer, invoice_day
 from docuhive.ai import routing
+from docuhive.ai.settings import get_ai_settings
 from docuhive.contracts import CurrentUser, SearchFilters
 
 CITATION = re.compile(r"\[doc:([0-9A-Za-z]{10,40})\]")
@@ -45,6 +48,31 @@ async def ask(
     citations and the uncited flag. `history` holds earlier {role, content} messages."""
     scope = scope or SearchFilters()
     t = routing.load().tasks[task]
+    settings = get_ai_settings()
+    today = datetime.now(ZoneInfo(settings.tz)).date()
+    day = invoice_day(question, today)
+    if task == "chat" and day and settings.enabled and t.max_tool_calls >= 3:
+        # A scoped database lookup never needs to send a question or document to a provider.
+        if events := dated_answer(user, scope, day):
+            done = events.pop()
+            cited = citations(done["text"], user)
+            if cited:
+                for event in events:
+                    yield event
+                for c in cited:
+                    yield {"type": "citation", **c}
+                yield done | {"citations": cited, "uncited": False}
+                return
+    # A follow-up includes previous answers verbatim. Keep restricted citations on
+    # device even when the session normally prefers a cloud model.
+    sources = {
+        doc_id
+        for item in history[-HISTORY:]
+        if item["role"] == "assistant"
+        for doc_id in CITATION.findall(item["content"] or "")
+    }
+    if sources and not local_only and sources.intersection(restricted_doc_ids(user)):
+        local_only = True
     messages = [
         {"role": m["role"], "content": [{"text": m["content"]}]}
         for m in history[-HISTORY:]
@@ -52,7 +80,7 @@ async def ask(
     ]
     messages.append({"role": "user", "content": [{"text": question}]})
     variables = {
-        "today": date.today().isoformat(),
+        "today": today.isoformat(),
         "max_tool_calls": t.max_tool_calls,
         "scope": scope.model_dump_json(exclude_defaults=True) or "everything",
     }

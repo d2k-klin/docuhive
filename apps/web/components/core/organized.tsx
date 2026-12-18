@@ -198,6 +198,9 @@ export function Organized({
                       {item.document_type &&
                         (labels[item.document_type] || item.document_type) +
                           " · "}
+                      {kind === "invoices" &&
+                        item.document_type !== "invoice" &&
+                        "Invoice heading in document · "}
                       {formatDate(item.day)}
                       {item.upload_date ? " (upload date)" : ""}
                     </p>
