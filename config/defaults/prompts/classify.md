@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 ---
 Classify one document from a personal archive. Choose ONLY from the lists below.
 
@@ -26,6 +26,9 @@ Classify one document from a personal archive. Choose ONLY from the lists below.
 - title: a short human title in the document's language (max 120 characters), e.g.
   "Stromrechnung November 2025". No file names, no dates in ISO format, no "Scan".
 - category and document_type: the single best id from the lists above.
+  An invoice heading with an invoice number or a request for payment (for example
+  Rechnung, Rechnungs-Nr., zahlbar) identifies an invoice. A receipt records payment.
+  The presence of an amount or a purchase date alone does not establish payment.
 - correspondent: the organisation or person who issued or sent the document, or null.
 - tags: only from the allowed tags; an empty list is fine.
 - document_date: the issue date printed on the document (YYYY-MM-DD), or null.

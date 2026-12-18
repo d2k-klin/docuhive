@@ -38,6 +38,18 @@ from docuhive.db.models import (
 
 from .metadata import apply_view
 
+_INVOICE_HEADING = re.compile(
+    r"(?im)^[ \t]*(?:(?:tax[ \t]+)?invoice|(?:handwerker)?rechnung)[ \t]*:?[ \t]*\r?$"
+    r"|^[ \t]*(?:invoice[ \t]*(?:no\.?|number|#)|rechnungs?[ \t-]*(?:nr\.?|nummer))"
+    r"[ \t:#-]*[a-z0-9/-]*\d"
+)
+
+
+def invoice_heading(text: str | None) -> bool:
+    """A heading or numbered invoice label, not a passing reference to an invoice."""
+    return bool(text and _INVOICE_HEADING.search(text[:3000]))
+
+
 FTS_CONFIGS = {"de": "dh_german", "en": "dh_english"}
 TSV_MAX_CHARS = 1_000_000
 SCALARS = ("title", "document_date", "language", "category", "document_type")

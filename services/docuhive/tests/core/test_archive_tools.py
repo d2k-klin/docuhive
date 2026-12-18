@@ -726,3 +726,20 @@ def test_organized_views_scope_filters_suggestions_and_verified_files(tools):
     assert data["total"] == 2 and data["items"][0]["id"] == "b"
     assert data["target"] is None and data["items"][0]["issuer"] is None
     assert tools.get(path, params={"month": "2026-99"}).status_code == 422
+
+
+def test_invoice_collection_keeps_receipt_type_when_heading_disagrees(tools):
+    from docuhive.review.models import ReviewItem
+
+    with db.get_engine().begin() as conn:
+        ReviewItem.__table__.create(conn, checkfirst=True)
+    add("heading")
+    add("ordinary")
+    with db.session() as s:
+        for i in ("heading", "ordinary"):
+            doc = s.get(Document, i)
+            doc.document_type = "receipt"
+            doc.manual_fields = ["document_type"]
+            doc.content = "Rechnung\nGesamt" if i == "heading" else "See invoice for details"
+    items = tools.get("/api/documents/organized", params={"kind": "invoices"}).json()["items"]
+    assert [(i["id"], i["document_type"]) for i in items] == [("heading", "receipt")]

@@ -529,6 +529,8 @@ by issuer or month, with invoice, PDF, month, issuer, tag and backup filters. Un
 classification values are labelled suggestions and never overwrite manual fields. The host
 publishes `_system/backup-inventory.json` only after a verified snapshot restore. A match
 requires both document ID and original SHA-256. Missing evidence is unknown.
+A clear invoice heading on a receipt is also discoverable in Invoices and dated Ask
+lookups. This does not reclassify the document. An invoice total is not an unpaid balance.
 
 **Conventions** (both tracks):
 - JSON bodies with `snake_case`. ISO-8601 dates. Document ids are ULID strings; other ids are integers.

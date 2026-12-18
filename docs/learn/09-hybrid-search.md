@@ -85,3 +85,9 @@ In **Search**, a **Match in notes** link means the query matched a visible note 
 
 - [PostgreSQL full-text search controls](https://www.postgresql.org/docs/current/textsearch-controls.html)
 - [PostgreSQL trigram matching](https://www.postgresql.org/docs/current/pgtrgm.html)
+
+## When exact filters miss the right invoice
+
+A document filed as a receipt can still have an invoice heading. Searching only the invoice type loses it, while searching only the issue date also finds unrelated receipts. For simple dated invoice questions on local routes, Ask checks the visible documents, date, type and heading before reading the matching document and querying its recorded total. An upload date alone cannot establish the date of an invoice.
+
+The test in `services/docuhive/tests/intel/test_ask.py` checks the streamed citation and amount without a model call. Several matches lead to a clarification. An invoice total alone cannot establish that the balance is outstanding.

@@ -4,6 +4,13 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-18
+
+### Fixed
+
+- Local Ask now looks up simple English invoice questions for today, yesterday or a specific date in the configured time zone. It cites the issuer and recorded total for a single match and asks for clarification when several invoices match.
+- Ask and the Invoices view recognize an invoice heading even when a document was filed as a receipt. Saved types stay unchanged. New classification instructions distinguish requests for payment from proof of payment.
+
 ## [0.14.0] - 2026-12-18
 
 ### Added

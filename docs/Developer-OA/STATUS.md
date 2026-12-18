@@ -217,3 +217,8 @@ Plan: [archive tools](../shared/archive-tools.md). Core revision `0003_archive_t
 - Added issuer and month views, scoped PDF excerpts, pending suggestions and verified original coverage. The inventory is optional and matched against the registered vault and original hashes.
 - Passed 615 offline Python tests, Ruff, mypy, ESLint, TypeScript, 10 web unit tests and six synthetic invoice and backup browser checks with axe across three widths and two color schemes.
 - An isolated worker preserved signed PDF bytes and extracted text. Four simultaneous synthetic triage requests completed through a local Ollama model. No schema change is required.
+
+## Dated invoice lookup (2026-12-18)
+
+- The invoice collection also identifies numbered invoice headings on receipts. It exposes the existing type and leaves confirmed fields untouched.
+- Verified a cited amount through the streaming chat API with a synthetic receipt, a private document and a deleted document. Scoped and ambiguous lookups are covered separately.

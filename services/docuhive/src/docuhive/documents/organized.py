@@ -5,9 +5,9 @@ from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, literal, select
 
-from docuhive import auth, db
+from docuhive import auth, db, documents
 from docuhive.ai.progress import pending_fields
 from docuhive.contracts import CurrentUser
 from docuhive.db.models import Correspondent, Document, DocumentTag, Tag
@@ -74,6 +74,9 @@ def organize(
                 Document.title,
                 Document.document_type,
                 Correspondent.name,
+                (
+                    func.substr(Document.content, 1, 3000) if kind == "invoices" else literal(None)
+                ).label("heading"),
             )
             .outerjoin(Correspondent, Correspondent.id == Document.correspondent_id)
             .where(Document.id.in_(visible))
@@ -92,7 +95,11 @@ def organize(
             if not sender and isinstance(hints.get("correspondent"), str):
                 sender = hints["correspondent"]
                 used.append("correspondent")
-            if kind == "invoices" and doc_type != "invoice":
+            if (
+                kind == "invoices"
+                and doc_type != "invoice"
+                and not (doc_type in (None, "receipt") and documents.invoice_heading(doc.heading))
+            ):
                 continue
             day = doc.document_date
             if not day and isinstance(hints.get("document_date"), str):
