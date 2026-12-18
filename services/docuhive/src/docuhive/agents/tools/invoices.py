@@ -80,12 +80,10 @@ def search_invoices(user: CurrentUser, scope: SearchFilters, day: date) -> list[
     return ids
 
 
-def dated_answer(
-    user: CurrentUser, scope: SearchFilters, day: date, masked: set[str]
-) -> list[dict]:
+def dated_answer(user: CurrentUser, scope: SearchFilters, day: date) -> list[dict]:
     """Answer from a single matching document, never infer an outstanding balance."""
     ids = search_invoices(user, scope, day)
-    if not ids or masked.intersection(ids):
+    if not ids:
         return []
     events: list[dict] = []
 

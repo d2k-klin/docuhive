@@ -401,5 +401,9 @@ def test_mixed_route_uses_local_invoice_lookup_without_exposing_restricted_histo
     )
     assert run(ask(OWNER, [], "Invoice 2025-02-01?"))[-1]["local"]
     assert not cloud.calls
-    assert run(ask(OWNER, [], "Invoice 2025-02-02?"))[-1]["text"].strip() == "Restricted"
-    assert run(ask(OWNER, [], "Invoice 2025-02-02?", local_only=True))[-1]["citations"]
+    answer = run(ask(OWNER, [], "Invoice 2025-02-02?"))[-1]
+    assert answer["local"] and answer["citations"] and not cloud.calls
+    fake("local/m", script=[{"text": "Local follow-up"}])
+    history = [{"role": "assistant", "content": answer["text"]}]
+    follow = run(ask(OWNER, history, "What is it about?"))[-1]
+    assert follow["local"] and not cloud.calls

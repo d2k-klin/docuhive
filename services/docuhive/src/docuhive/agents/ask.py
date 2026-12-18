@@ -9,7 +9,7 @@ from docuhive import documents
 from docuhive.agents.base import run_agent
 from docuhive.agents.tools import build_tools, restricted_doc_ids
 from docuhive.agents.tools.invoices import dated_answer, invoice_day
-from docuhive.ai import router, routing
+from docuhive.ai import routing
 from docuhive.ai.settings import get_ai_settings
 from docuhive.contracts import CurrentUser, SearchFilters
 
@@ -52,12 +52,8 @@ async def ask(
     today = datetime.now(ZoneInfo(settings.tz)).date()
     day = invoice_day(question, today)
     if task == "chat" and day and settings.enabled and t.max_tool_calls >= 3:
-        routes = router.resolve(task, restricted=local_only)
-        chosen = next((r for r in routes if str(r) == route), routes[0] if routes else None)
-        # No model sees the lookup. Respect masking in case a later turn sends this
-        # conversation to a cloud route.
-        masked = restricted_doc_ids(user) if chosen and not chosen.local else set()
-        if chosen and (events := dated_answer(user, scope, day, masked)):
+        # A scoped database lookup never needs to send a question or document to a provider.
+        if events := dated_answer(user, scope, day):
             done = events.pop()
             cited = citations(done["text"], user)
             if cited:
@@ -67,6 +63,16 @@ async def ask(
                     yield {"type": "citation", **c}
                 yield done | {"citations": cited, "uncited": False}
                 return
+    # A follow-up includes previous answers verbatim. Keep restricted citations on
+    # device even when the session normally prefers a cloud model.
+    sources = {
+        doc_id
+        for item in history[-HISTORY:]
+        if item["role"] == "assistant"
+        for doc_id in CITATION.findall(item["content"] or "")
+    }
+    if sources and not local_only and sources.intersection(restricted_doc_ids(user)):
+        local_only = True
     messages = [
         {"role": m["role"], "content": [{"text": m["content"]}]}
         for m in history[-HISTORY:]
