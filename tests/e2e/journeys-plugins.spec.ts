@@ -53,11 +53,11 @@ test("PLG-01 tax: a draft invoice is issued with a number and locked @plugins", 
     timeout: 120_000,
   });
   await expect(seen(page, "€904.40")).toBeVisible();
-  await page
-    .getByRole("link", { name: "Open" })
-    .locator("visible=true")
-    .first()
-    .click();
+  const pdf = page
+    .getByRole("main")
+    .getByRole("link", { name: "Open", exact: true });
+  await expect(pdf).toHaveAttribute("href", /^\/documents\/[^/]+$/);
+  await pdf.click();
   await expect(page.getByText("Locked", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Move to trash" }),
