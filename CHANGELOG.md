@@ -17,6 +17,10 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 - Show mail setup checks reliably when a mailbox is connected.
 - Count a booking payment once across revised receipts when issuer, dates, currency, amount, booking code, invoice field and dated payment evidence match. Lists retain every original. The report shows how many revisions were excluded.
 
+### Security
+
+- Refresh transitive development dependencies. CI now audits development tools and checks production package licenses directly from the npm lockfile, including optional platform packages.
+
 ### Verification
 
 - The [manual checks register](docs/Developer-QA/manual-checks.md) lists the outstanding hardware, external account, accessibility and onboarding checks.

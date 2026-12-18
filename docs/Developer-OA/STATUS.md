@@ -255,6 +255,11 @@ and 1920 CSS pixels. Light and dark at the four smaller widths yielded 350 obser
 in total, with no page overflow or uncaught browser errors. The mail setup endpoint
 returned successfully with a connected synthetic account. The production web build,
 lint, web unit tests and dependency audits passed on the updated lockfiles.
+The authenticated suite passed 156 web tests and 30 capture tests. All seven new
+recovery cases passed and every critical module cleared 95% coverage. The web
+license check covers 79 production package entries. npm reported zero advisories
+after a clean install including development dependencies. Android and Swift policy
+tests passed in an export of the committed native sources.
 The release workflow waits for checks on the actual main commit before publishing.
 See the [manual checks register](../Developer-QA/manual-checks.md) for all eleven
 outstanding checks. Browser simulations do not establish device or hardware acceptance.
