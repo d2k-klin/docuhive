@@ -86,6 +86,12 @@ In **Search**, a **Match in notes** link means the query matched a visible note 
 - [PostgreSQL full-text search controls](https://www.postgresql.org/docs/current/textsearch-controls.html)
 - [PostgreSQL trigram matching](https://www.postgresql.org/docs/current/pgtrgm.html)
 
+## A filing inbox that stays current
+
+A saved view stores a condition, such as `missing="date"`. Both word and vector search apply [the same conditions](../../services/docuhive/src/docuhive/search/filters.py) within the reader’s visibility scope. Checking the raw date matters because the date used for ordering falls back to the filing date. Run the example and compare the candidates before and after a date is corrected.
+
+Speech changes how a question is composed. The browser sends the same text request after local transcription. The existing Ask trace still shows retrieval and tool calls. See [Voice in Ask](../user-guide.md#voice-in-ask) for privacy settings.
+
 ## When exact filters miss the right invoice
 
 A document filed as a receipt can still have an invoice heading. Searching only the invoice type loses it, while searching only the issue date also finds unrelated receipts. For simple dated invoice questions on local routes, Ask checks the visible documents, date, type and heading before reading the matching document and querying its recorded total. An upload date alone cannot establish the date of an invoice.

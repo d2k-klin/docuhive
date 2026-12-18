@@ -132,6 +132,12 @@ On **Documents**, tick the documents, or **Select all on this page**. An edit ba
 
 Choose **Undo** in the confirmation to reverse a batch. If another edit or a hold prevents a change, DocuHive reports how many documents it skipped. After the confirmation closes, open an individual document’s **History** to check whether its most recent edit can still be undone.
 
+## Filing inbox
+
+Open **Documents → Filing inbox** to see stored documents missing a document date, sender, category or type. Each row lists the gaps. To focus on mail, set **Source** to **Email** and choose **Save this view**. This pins a private view that runs the filters each time you open it. Correct the details on a document and reopen the view to see what remains.
+
+**All filing states** also offers individual filters such as **Missing date** and **No tags**. Tags are optional. A document with the four main fields filled in leaves the inbox even if you have never tagged it. An upload date does not count as a document date. Year in review links to undated files across all years so you can check dates before relying on its monthly chart.
+
 ## The review queue
 
 When the AI isn't sure, or wants to add a tag or sender you don't have yet, it asks instead of guessing. **Review** lists those suggestions per document. Accept or reject each one, or choose **Accept all** or **Reject all**. Accepted values are locked like your own edits.
@@ -157,6 +163,16 @@ Until the AI has proven itself on your own documents, all its suggestions wait h
 Limit a question to part of your archive with a **knowledge base**: a named set of documents, such as by category, sender, dates or tags, made on **Knowledge bases**. **Analyses** keeps questions you want to re-run as new documents arrive.
 
 Answers only use documents you are allowed to see.
+
+### Voice in Ask
+
+Open **Ask → Voice** (microphone on small screens) using localhost or HTTPS. Choose your spoken language. On browsers with [on-device speech recognition](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API), select **Download language** if prompted. After the pack is ready, select a mode and allow microphone access.
+
+- **Talk** sends one final transcript and reads the completed answer aloud. Choose **Talk** again for a follow-up in the same conversation. Check amounts against the on-screen sources.
+- **Dictate** adds speech to your draft. Correct names or numbers before pressing **Send**.
+- **Read aloud** plays a completed answer, including a typed question’s answer. **Stop reading** or Escape stops playback. Escape also cancels listening.
+
+Audio stays on your device. Your sent transcript follows the same history and model routing as typed text. Choose **Local only** before speaking if the text must also stay local. DocuHive never silently switches to online speech recognition or a remote voice. If a browser lacks support, try a recent Chrome version or type instead. If playback is unavailable, install a system voice in the selected language. Local speech is optional and requires no separate provider key.
 
 ## Deadlines and reminders
 
@@ -209,6 +225,8 @@ Dates use the date printed on the document. If it has no document date, the uplo
 Choose **Save this view** to pin the selected category and date range to the sidebar. Saved dates stay fixed; choose a new period when you want a different month or quarter. Saving a view does not move, copy or change documents.
 
 ## Year in review
+
+Choose **Refresh review** to recalculate the current year selection after an import or a date correction. Your typed highlights and wording stay in the editor. Download the updated slides again to replace an older export.
 
 Open **Workspace → Year in review** and choose a year. A short presentation is
 ready to preview, with a cover, archive totals, a monthly chart and a toast to

@@ -41,7 +41,7 @@ Keyword search works without an AI provider. For AI features, [run a model local
 
 ### Ask your archive
 
-Narrow the search to a category, choose a model or keep a question local.
+Type your question or [use your voice](docs/user-guide.md#voice-in-ask). Narrow the search to a category, choose a model or keep a question local.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/ask-dark.png">

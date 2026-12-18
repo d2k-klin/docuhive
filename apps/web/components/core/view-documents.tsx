@@ -82,7 +82,11 @@ export function ViewDocuments({
         </div>
       )}
       {items.length > 0 && (
-        <DocumentTable items={items} onAIComplete={() => void more(0)} />
+        <DocumentTable
+          showGaps={!!view.filters.missing}
+          items={items}
+          onAIComplete={() => void more(0)}
+        />
       )}
       {next !== null && (
         <Button

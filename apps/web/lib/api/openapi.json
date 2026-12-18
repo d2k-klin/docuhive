@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DocuHive",
-    "version": "0.15.0"
+    "version": "0.16.0"
   },
   "paths": {
     "/api/system/health": {
@@ -4864,6 +4864,30 @@
               ],
               "title": "Date To"
             }
+          },
+          {
+            "name": "missing",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "essentials",
+                    "date",
+                    "correspondent",
+                    "category",
+                    "type",
+                    "tags"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Missing"
+            }
           }
         ],
         "responses": {
@@ -5289,6 +5313,30 @@
                 }
               ],
               "title": "Date To"
+            }
+          },
+          {
+            "name": "missing",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "essentials",
+                    "date",
+                    "correspondent",
+                    "category",
+                    "type",
+                    "tags"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Missing"
             }
           }
         ],
@@ -12136,6 +12184,25 @@
       },
       "SearchFilters": {
         "properties": {
+          "missing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "essentials",
+                  "date",
+                  "correspondent",
+                  "category",
+                  "type",
+                  "tags"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing"
+          },
           "categories": {
             "items": {
               "type": "string"

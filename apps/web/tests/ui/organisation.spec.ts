@@ -369,3 +369,56 @@ test("AI status follows the queue and a category becomes applied after acceptanc
   await expect(panel.getByText(/Categorized as Banking/)).toBeVisible();
   await verify(page, testInfo, "ai-complete.png");
 });
+
+test("filing inbox combines source, missing details and a pinned view", async ({
+  page,
+}, info) => {
+  let saved;
+  await page.route("**/api/documents?*", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    return route.fulfill({
+      json: {
+        total: 1,
+        items: [
+          {
+            ...fixtureDocument,
+            document_date: null,
+            title:
+              params.get("source") === "email"
+                ? "Email invoice"
+                : "Undated letter",
+          },
+        ],
+      },
+    });
+  });
+  await page.route("**/api/taxonomy", (route) =>
+    route.fulfill({ json: taxonomy }),
+  );
+  await page.route("**/api/views", (route) => {
+    saved = route.request().postDataJSON();
+    return route.fulfill({ json: { id: 5 } });
+  });
+  await page.goto("/documents?missing=date");
+  const missing = page.getByRole("combobox", { name: "Missing details" });
+  await expect(missing).toHaveValue("date");
+  await expect(page.getByText("Missing date, tags")).toBeVisible();
+  await page.getByRole("button", { name: "Filing inbox" }).click();
+  await expect(missing).toHaveValue("essentials");
+  await page
+    .getByRole("combobox", { name: "Source", exact: true })
+    .selectOption("email");
+  await expect(page.getByRole("link", { name: "Email invoice" })).toBeVisible();
+  await verify(page, info, "filing.png");
+  await page.getByRole("button", { name: "Save this view" }).click();
+  await page.getByRole("button", { name: "Save view", exact: true }).click();
+  await expect(page.getByText(/View saved/)).toBeVisible();
+  expect(saved).toMatchObject({
+    pinned: true,
+    shared: false,
+    filters: { missing: "essentials", source_kinds: ["email"] },
+  });
+  await page.getByRole("button", { name: "Clear filters" }).first().click();
+  await expect(missing).toHaveValue("");
+  await expect(page).toHaveURL(/\/documents$/);
+});

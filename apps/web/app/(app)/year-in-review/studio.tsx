@@ -8,6 +8,7 @@ import {
   Download,
   FileText,
   Presentation,
+  RefreshCw,
   ShieldCheck,
   TriangleAlert,
   X,
@@ -58,14 +59,22 @@ export function Studio() {
           </label>
         }
       />
-      {loading ? (
+      {data?.year === year && (!error || error.status >= 500) ? (
+        <Editor
+          key={year}
+          data={data}
+          refreshing={loading}
+          refreshError={!!error}
+          refresh={reload}
+        />
+      ) : loading ? (
         <div
           role="status"
           className="aspect-video max-w-3xl rounded-card bg-surface p-4"
         >
           Gathering your documents…
         </div>
-      ) : error || !data || data.year !== year ? (
+      ) : (
         <div className={card}>
           <p role="alert" className="flex items-center gap-2">
             <TriangleAlert aria-hidden className="size-5" />
@@ -81,14 +90,22 @@ export function Studio() {
             <Button onClick={reload}>Retry</Button>
           )}
         </div>
-      ) : (
-        <Editor key={year} data={data} />
       )}
     </Page>
   );
 }
 
-function Editor({ data }: { data: Review }) {
+function Editor({
+  data,
+  refreshing,
+  refreshError,
+  refresh,
+}: {
+  data: Review;
+  refreshing: boolean;
+  refreshError: boolean;
+  refresh: () => void;
+}) {
   const [approved, setApproved] = useState<Partial<Record<Kind, boolean>>>({});
   const [wording, setWording] = useState<Partial<Record<Kind, string>>>({});
   const [notes, setNotes] = useState("");
@@ -116,7 +133,8 @@ function Editor({ data }: { data: Review }) {
     }));
   if (!invalid) moments.push(...highlights.map((text) => ({ text })));
   const pages = slides(data, moments, mascot);
-  const disabled = invalid || loading || (!total && !moments.length);
+  const disabled =
+    invalid || refreshing || loading || (!total && !moments.length);
   const active = Math.min(index, pages.length - 1);
 
   async function toggleMascot() {
@@ -206,7 +224,20 @@ function Editor({ data }: { data: Review }) {
             <Download aria-hidden />
             Download slides
           </Button>
+          <Button variant="secondary" disabled={refreshing} onClick={refresh}>
+            <RefreshCw
+              aria-hidden
+              className={refreshing ? "motion-safe:animate-spin" : ""}
+            />
+            {refreshing ? "Refreshing…" : "Refresh review"}
+          </Button>
         </div>
+        {refreshError && !refreshing && (
+          <p role="alert" className="text-sm text-danger">
+            Couldn’t update your review. You’re seeing the last successful
+            version. Try Refresh review again.
+          </p>
+        )}
         <p className={hint}>
           Open the downloaded file in a browser to present offline or print to
           PDF. Only the slides are included.
@@ -231,6 +262,16 @@ function Editor({ data }: { data: Review }) {
                 {data.counted < total &&
                   `Page counts are available for ${data.counted} of ${total}.`}
               </p>
+              {data.undated > 0 && (
+                <Link
+                  href="/documents?missing=date"
+                  target="_blank"
+                  rel="noopener"
+                  className="mt-2 inline-flex items-center text-sm text-primary-hover underline"
+                >
+                  Review missing dates across all years
+                </Link>
+              )}
             </>
           ) : (
             <div className="mt-2 space-y-2">

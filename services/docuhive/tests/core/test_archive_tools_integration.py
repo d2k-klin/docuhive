@@ -25,6 +25,7 @@ def tools(postgres, monkeypatch, tmp_path):
 @pytest.mark.parametrize(
     "scenario",
     [
+        scenarios.test_filing_inbox,
         scenarios.test_archive_overview,
         scenarios.test_year_review,
         scenarios.test_vault_health_reports_every_problem_without_changing_files,
@@ -34,6 +35,7 @@ def tools(postgres, monkeypatch, tmp_path):
         scenarios.test_export_zip_csv_and_boundaries,
     ],
     ids=[
+        "filing-inbox",
         "overview",
         "year-review",
         "vault-health",

@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AlertTriangle, Lock, MessageSquarePlus, Send, Square, Wrench } from "lucide-react";
+import { AlertTriangle, Lock, MessageSquarePlus, Mic, Send, Square, Volume2, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   api,
@@ -17,6 +17,7 @@ import {
 } from "@/components/intel/common";
 import { Markdown } from "@/components/intel/Markdown";
 import { control, controlSm } from "@/lib/ui/control";
+import { useVoice, VoicePanel } from "./voice";
 import { cn } from "@/lib/utils";
 
 type Session = { id: number; title: string | null; filters: { categories?: string[] }; local_only: boolean; route: string | null };
@@ -158,6 +159,9 @@ async function* readSse(res: Response): AsyncGenerator<{ event: string; data: Re
 }
 
 export default function AskPage() {
+  const voice = useVoice();
+  const question = React.useRef<HTMLTextAreaElement>(null);
+  const [opening, setOpening] = React.useState(false);
   const sessions = useApi<{ items: Session[] }>("/api/chat/sessions");
   const routes = useApi<Routes>("/api/chat/routes");
   const tax = useApi<{ categories: { id: string; label: string }[] }>("/api/taxonomy");
@@ -178,10 +182,13 @@ export default function AskPage() {
   }, [messages]);
 
   async function open(s: Session) {
+    voice.cancel();
+    setOpening(true);
     setActive(s);
     setError(null);
     const res = await api<{ items: Message[] }>(`/api/chat/sessions/${s.id}/messages`).catch((e) => (setError(e), null));
     setMessages(res?.items ?? []);
+    setOpening(false);
   }
 
   const [draft, setDraft] = React.useState<Partial<Session>>({});
@@ -191,68 +198,85 @@ export default function AskPage() {
     // Before the first question there is no chat yet: keep the choices for when it starts.
     if (!active) return setDraft((d) => ({ ...d, ...update }));
     const s = await api<Session>(`/api/chat/sessions/${active.id}`, { method: "PATCH", json: update }).catch((e) => (setError(e), null));
-    if (s) setActive(s);
+    if (s) setActive(current => current?.id === s.id ? s : current);
   }
 
-  async function send(text: string) {
-    if (!text.trim() || busy) return;
+  async function send(text: string, readReply?: (answer: string) => void) {
+    if (!text.trim() || busy || opening) return;
+    if (!readReply) voice.cancel();
+    setBusy(true);
+    setInput(text);
+    const request = new AbortController();
+    abort.current = request;
     setError(null);
     let session = active;
     if (!session) {
       session = await api<Session>("/api/chat/sessions", { method: "POST", json: { local_only: forced || Boolean(draft.local_only), route: draft.route ?? null, filters: draft.filters ?? {} } }).catch((e) => (setError(e), null));
-      if (!session) return;
+      if (!session || request.signal.aborted) { abort.current = null; setBusy(false); return; }
       setActive(session);
       setDraft({});
     }
     setInput("");
-    setBusy(true);
+    let answer = "";
+    let complete = false;
+    let failed = false;
     const reply: Message = { role: "assistant", content: "", citations: [], tool_calls: [], flags: {}, titles: {} };
     setMessages((m) => [...m, { role: "user", content: text, citations: [], tool_calls: [], flags: {} }, reply]);
     const update = (fn: (m: Message) => Message) =>
       setMessages((all) => [...all.slice(0, -1), fn(all[all.length - 1])]);
-    abort.current = new AbortController();
+
     try {
       // Only the new message goes to the server; it builds the history itself.
       const res = await fetch(`/api/chat/sessions/${session.id}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-DocuHive-CSRF": "1" },
         body: JSON.stringify({ content: text }),
-        signal: abort.current.signal,
+        signal: request.signal,
       });
       if (!res.ok) throw new ApiError(`http_${res.status}`, "The chat could not start. Try again.", res.status);
       for await (const { event, data } of readSse(res)) {
-        if (event === "token") update((m) => ({ ...m, content: m.content + String(data.text) }));
+        if (event === "token") {
+          answer += String(data.text);
+          update((m) => ({ ...m, content: m.content + String(data.text) }));
+        }
         else if (event === "tool_result")
           update((m) => ({ ...m, tool_calls: [...m.tool_calls, data as unknown as ToolCall] }));
         else if (event === "citation")
           update((m) => ({ ...m, titles: { ...m.titles, [String(data.document_id)]: String(data.title ?? "Document") } }));
-        else if (event === "done")
+        else if (event === "done") {
+          complete = true;
           update((m) => ({ ...m, id: Number(data.message_id), ai_run_id: Number(data.ai_run_id), flags: { uncited: Boolean(data.uncited), local: Boolean(data.local) } }));
-        else if (event === "error")
+        } else if (event === "error") {
+          failed = true;
           update((m) => ({ ...m, error: { code: String(data.code), message: String(data.message) } }));
+        }
       }
+      if (!complete && !failed) update((m) => ({ ...m, flags: { ...m.flags, truncated: true } }));
+      if (complete && !failed && answer && !request.signal.aborted) readReply?.(answer);
     } catch (e) {
       if ((e as Error).name === "AbortError") update((m) => ({ ...m, flags: { ...m.flags, truncated: true } }));
       else update((m) => ({ ...m, error: { code: "provider_error", message: (e as Error).message } }));
     } finally {
+      abort.current = null;
       setBusy(false);
       sessions.reload();
     }
   }
 
+  const locked = busy || opening || voice.listening;
   const localOnly = forced || Boolean(chosen.local_only);
   return (
     <Page>
       <div className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
         <aside aria-label="Chats" className="space-y-2">
-          <Button className="w-full" onClick={() => { setActive(null); setDraft({}); setMessages([]); }}>
+          <Button disabled={busy || opening} className="w-full" onClick={() => { voice.cancel(); setActive(null); setDraft({}); setMessages([]); }}>
             <MessageSquarePlus aria-hidden="true" /> New chat
           </Button>
           {sessions.loading && !sessions.data ? <Skeleton rows={4} /> : (
             <ul className="space-y-1">
               {sessions.data?.items.map((s) => (
                 <li key={s.id}>
-                  <button onClick={() => open(s)}
+                  <button disabled={busy || opening} onClick={() => open(s)}
                     className={cn("flex h-control w-full items-center rounded px-3 text-left text-sm hover:bg-surface-2",
                       active?.id === s.id && "bg-surface-2 font-medium")}>
                     <span className="truncate">{s.title || "New chat"}</span>
@@ -265,19 +289,19 @@ export default function AskPage() {
         <section className="flex min-h-[70vh] min-w-0 flex-col">
           <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="Chat scope">
             <h1 className="mr-auto text-xl font-semibold">Ask</h1>
-            <select aria-label="Category" className={cn(controlSm, "w-48")}
+            <select disabled={locked} aria-label="Category" className={cn(controlSm, "w-48")}
               value={chosen.filters?.categories?.[0] ?? ""}
               onChange={(e) => patch({ filters: e.target.value ? { categories: [e.target.value] } : {} })}>
               <option value="">All categories</option>
               {tax.data?.categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
             <select aria-label="Model" className={cn(controlSm, "w-56")} value={chosen.route ?? ""}
-              onChange={(e) => patch({ route: e.target.value || null })} disabled={localOnly}>
+              onChange={(e) => patch({ route: e.target.value || null })} disabled={locked || localOnly}>
               <option value="">Default model</option>
               {routes.data?.items.map((r) => <option key={r.route} value={r.route}>{r.route}{r.local ? " (local)" : ""}</option>)}
             </select>
             <label className="flex h-control-sm items-center gap-2 text-sm">
-              <input type="checkbox" className="size-4" checked={localOnly} disabled={forced || !routes.data?.local_available}
+              <input type="checkbox" className="size-4" checked={localOnly} disabled={locked || forced || !routes.data?.local_available}
                 onChange={(e) => patch({ local_only: e.target.checked })} />
               {forced && <Lock aria-hidden="true" className="size-3" />} Local only
             </label>
@@ -293,7 +317,7 @@ export default function AskPage() {
                     // A wrapping control, like the tag input: control height on one line, taller when the
                     // question wraps, so the full text is always visible before it is sent.
                     // `!`: cn() only joins classes, so it can't override Button's own classes.
-                    <Button key={s} variant="secondary" onClick={() => send(s)} data-wrap
+                    <Button disabled={locked} key={s} variant="secondary" onClick={() => send(s)} data-wrap
                       className="!h-auto min-h-control !justify-start py-1.5 text-left !whitespace-normal">{s}</Button>
                   ))}
                 </div>
@@ -302,23 +326,41 @@ export default function AskPage() {
               messages.map((m, i) => m.role === "user" ? (
                 <div key={i} className="ml-auto max-w-[80%] rounded-card bg-surface-2 px-4 py-2">{m.content}</div>
               ) : (
-                <div key={i} className="max-w-full"><AssistantMessage m={m} /></div>
+                <div key={i} className="max-w-full break-words">
+                  <AssistantMessage m={m} />
+                  {m.content && !m.error && !m.flags.truncated && !(busy && i === messages.length - 1) && (
+                    <Button type="button" className="mt-1 max-md:!h-control-lg" variant="ghost" size="sm" disabled={locked} onClick={() => voice.speak(m.content)}>
+                      <Volume2 aria-hidden />Read aloud
+                    </Button>
+                  )}
+                </div>
               ))
             )}
             <div ref={bottom} />
           </div>
-          <form className="sticky bottom-0 flex gap-2 border-t border-border bg-bg py-3"
-            onSubmit={(e) => { e.preventDefault(); send(input); }}>
-            <textarea aria-label="Your question" rows={1} value={input} placeholder="Ask about your documents…"
-              className={cn(control, "h-auto min-h-control resize-none py-2")}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }} />
-            {busy ? (
-              <Button type="button" variant="secondary" aria-label="Stop" onClick={() => abort.current?.abort()}><Square aria-hidden="true" /></Button>
-            ) : (
-              <Button type="submit" aria-label="Send" disabled={!input.trim()}><Send aria-hidden="true" /></Button>
-            )}
-          </form>
+          <div className="sticky bottom-0 border-t border-border bg-bg py-3">
+            <VoicePanel voice={voice} busy={busy || opening} hasDraft={!!input.trim()} talk={send}
+              dictate={(text) => {
+                setInput((value) => [value.trimEnd(), text].filter(Boolean).join(" "));
+                question.current?.focus();
+              }} />
+            <form className="flex items-end gap-2"
+              onSubmit={(e) => { e.preventDefault(); if (!locked) send(input); }}>
+              <textarea ref={question} readOnly={voice.listening || (busy && !active)} aria-label="Your question" rows={1} value={input} placeholder="Ask about your documents…"
+                className={cn(control, "!h-auto min-h-control min-w-0 resize-none py-2 max-md:min-h-control-lg")}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!locked) send(input); } }} />
+              <Button type="button" variant="secondary" aria-label="Voice chat" aria-expanded={voice.opened}
+                onClick={voice.toggle} className="max-md:!h-control-lg max-md:!w-control-lg max-md:!px-2">
+                <Mic aria-hidden /><span className="max-md:hidden">Voice</span>
+              </Button>
+              {busy ? (
+                <Button type="button" variant="secondary" aria-label="Stop" onClick={() => abort.current?.abort()}><Square aria-hidden="true" /></Button>
+              ) : (
+                <Button type="submit" aria-label="Send" disabled={locked || !input.trim()}><Send aria-hidden="true" /></Button>
+              )}
+            </form>
+          </div>
         </section>
       </div>
     </Page>

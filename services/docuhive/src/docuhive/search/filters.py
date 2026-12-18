@@ -15,6 +15,18 @@ def conditions(f: SearchFilters | None) -> list[ColumnElement[bool]]:
         return []
     d = coretables.table("documents")
     out: list[ColumnElement[bool]] = []
+    if f.missing == "tags":
+        links = coretables.table("document_tags")
+        out.append(~exists(select(links.c.tag_id).where(links.c.document_id == d.c.id)))
+    elif f.missing:
+        # A filing date may be used for sorting but never completes a document.
+        gaps = {
+            "date": d.c.document_date.is_(None),
+            "correspondent": d.c.correspondent_id.is_(None),
+            "category": func.nullif(func.trim(d.c.category), "").is_(None),
+            "type": func.nullif(func.trim(d.c.document_type), "").is_(None),
+        }
+        out.append(or_(*gaps.values()) if f.missing == "essentials" else gaps[f.missing])
     if f.categories:  # a parent category includes its children
         out.append(
             or_(*[or_(d.c.category == c, d.c.category.like(f"{c}/%")) for c in f.categories])

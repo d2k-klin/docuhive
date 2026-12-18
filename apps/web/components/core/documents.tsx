@@ -4,8 +4,8 @@ import { BackupBadge, Organized } from "./organized";
 import { UndoEdit, type UndoIds } from "./undo-edit";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { DateShortcuts } from "./document-filters";
+import { useRouter, useSearchParams } from "next/navigation";
+import { DateShortcuts, GapFilter, gaps, type Gap } from "./document-filters";
 import {
   DocumentAIStatus,
   isAIWorking,
@@ -37,6 +37,8 @@ type Taxonomy = components["schemas"]["Taxonomy"];
 const MAX_BULK = 500; // BulkEdit.ids limit in the API
 
 export type ListFilters = {
+  missing?: Gap | "";
+  source?: string;
   category: string;
   document_type: string;
   tag: string;
@@ -123,6 +125,27 @@ export function FilterBar({
         <span className="sr-only">To date</span>
         <Input type="date" value={value.date_to} onChange={set("date_to")} />
       </label>
+      <GapFilter
+        value={value.missing}
+        onChange={(missing) => onChange({ ...value, missing })}
+      />
+      <label className="w-full sm:w-40">
+        <span className="sr-only">Source</span>
+        <select
+          className={control}
+          value={value.source || ""}
+          onChange={set("source")}
+        >
+          <option value="">All sources</option>
+          <option value="email">Email</option>
+          <option value="upload">Web upload</option>
+          <option value="mobile">Phone</option>
+          <option value="consume">Scanner folder</option>
+          <option value="folder">Linked folder</option>
+          <option value="api">API upload</option>
+          <option value="plugin">Plugin</option>
+        </select>
+      </label>
       {Object.values(value).some(Boolean) && (
         <Button variant="ghost" onClick={() => onChange(noFilters)}>
           Clear filters
@@ -147,6 +170,7 @@ export function DocumentTable({
   labels = {},
   link = true,
   onAIComplete,
+  showGaps,
 }: {
   items: DocumentPage["items"];
   selected?: Set<string>;
@@ -155,6 +179,7 @@ export function DocumentTable({
   /** Trashed documents have no detail page until they are restored. */
   link?: boolean;
   onAIComplete?: () => void;
+  showGaps?: boolean;
 }) {
   const progress = useAIStatuses(link ? items.map((d) => d.id) : []);
   const active = Object.values(progress.items).some(isAIWorking);
@@ -246,6 +271,20 @@ export function DocumentTable({
                   </Link>
                 ) : (
                   doc.title || "Untitled document"
+                )}
+                {showGaps && (
+                  <div className="mt-1 text-xs text-text-muted">
+                    Missing{" "}
+                    {[
+                      !doc.document_date && "date",
+                      !doc.correspondent && "sender",
+                      !doc.category?.trim() && "category",
+                      !doc.document_type?.trim() && "type",
+                      !doc.tags.length && "tags",
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </div>
                 )}
                 {link && doc.backup_target && (
                   <div className="my-1">
@@ -445,7 +484,12 @@ export function Documents() {
   const [viewName, setViewName] = useState<string | null>(null);
   const [savingView, setSavingView] = useState(false);
   const [viewError, setViewError] = useState<ApiError | null>(null);
-  const [filters, setFilters] = useState<ListFilters>(noFilters);
+  const initialGap = useSearchParams().get("missing");
+  const [filters, setFilters] = useState<ListFilters>(() => ({
+    ...noFilters,
+    missing:
+      initialGap && Object.hasOwn(gaps, initialGap) ? (initialGap as Gap) : "",
+  }));
   const [offset, setOffset] = useState(0);
   const [extra, setExtra] = useState<DocumentPage["items"]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -475,6 +519,10 @@ export function Documents() {
     return () => clearInterval(timer);
   }, [hasPending, reloadPage, reloadPending]);
   function changeFilters(next: ListFilters) {
+    const url = new URL(window.location.href);
+    if (next.missing) url.searchParams.set("missing", next.missing);
+    else url.searchParams.delete("missing");
+    window.history.replaceState(null, "", url);
     setFilters(next);
     setOffset(0);
     setExtra([]);
@@ -538,6 +586,21 @@ export function Documents() {
               onChange={changeFilters}
             />
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant={
+                  filters.missing === "essentials" ? "primary" : "secondary"
+                }
+                aria-pressed={filters.missing === "essentials"}
+                onClick={() =>
+                  changeFilters({
+                    ...filters,
+                    missing:
+                      filters.missing === "essentials" ? "" : "essentials",
+                  })
+                }
+              >
+                Filing inbox
+              </Button>
               <DateShortcuts
                 value={filters}
                 onChange={(range) => changeFilters({ ...filters, ...range })}
@@ -547,7 +610,7 @@ export function Documents() {
                   variant="secondary"
                   onClick={() =>
                     setViewName(
-                      `${labelsOf(taxonomy.data)[filters.category] || "Documents"}${filters.date_from ? ` · ${filters.date_from} to ${filters.date_to}` : ""}`,
+                      `${(filters.missing && gaps[filters.missing]) || labelsOf(taxonomy.data)[filters.category] || "Documents"}${filters.date_from ? ` · ${filters.date_from} to ${filters.date_to}` : ""}`,
                     )
                   }
                 >
@@ -556,6 +619,8 @@ export function Documents() {
               )}
             </div>
             <p className="text-xs text-text-muted">
+              {filters.missing === "essentials" &&
+                "The filing inbox shows documents missing a date, sender, category or type. Correct the missing details to clear a document from this view. "}
               Categories include their subcategories. Dates use the date on the
               document, or the upload date if missing.
             </p>
@@ -575,6 +640,8 @@ export function Documents() {
                         pinned: true,
                         shared: false,
                         filters: {
+                          missing: filters.missing || null,
+                          source_kinds: filters.source ? [filters.source] : [],
                           categories: filters.category
                             ? [filters.category]
                             : [],
@@ -678,6 +745,7 @@ export function Documents() {
               />
             ) : (
               <DocumentTable
+                showGaps={!!filters.missing}
                 items={items}
                 selected={selected}
                 onSelect={setSelected}

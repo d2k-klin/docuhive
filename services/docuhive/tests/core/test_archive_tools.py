@@ -799,3 +799,40 @@ def test_activity_counts_only_visible_work_and_verified_originals(tools):
         )
     )
     assert tools.get(path).json()["covered"] == 1
+
+
+def test_filing_inbox(tools):
+    add("complete", sender="Power", tags=["home"])
+    add("undated", day=None, sender="Power", tags=["home"])
+    add("sender")
+    add("type", sender="Power")
+    add("category", sender="Power", category=None)
+    add("only-tags", sender="Power")
+    add("private", owner=2, day=None)
+    add("deleted", day=None)
+    with db.session() as session:
+        session.get(Document, "type").document_type = None
+        session.get(Document, "deleted").deleted_at = datetime.now(UTC)
+        session.scalar(select(DocSource).where(DocSource.document_id == "undated")).kind = "email"
+
+    def matches(missing, **extra):
+        page = tools.get("/api/documents", params={"missing": missing, **extra}).json()
+        return {row["id"] for row in page["items"]}
+
+    assert matches("essentials") == {"undated", "sender", "type", "category"}
+    assert matches("essentials", source="email") == {"undated"}
+    assert matches("date", tag="home") == {"undated"}
+    assert matches("correspondent") == {"sender"}
+    assert matches("type") == {"type"}
+    assert matches("category") == {"category"}
+    assert matches("tags") == {"sender", "type", "category", "only-tags"}
+    assert tools.get("/api/documents?missing=unknown").status_code == 422
+    view = {"name": "Undated", "filters": {"missing": "date"}, "shared": True}
+    created = tools.post("/api/views", json=view, headers=CSRF).json()
+    path = f"/api/views/{created['id']}/documents"
+    assert tools.get(path).json()["total"] == 1
+    with db.session() as session:
+        session.get(Document, "undated").document_date = DAY
+    assert tools.get(path).json()["total"] == 0
+    login(tools, "other")
+    assert [row["id"] for row in tools.get(path).json()["items"]] == ["private"]
