@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from docuhive import documents
 from docuhive.agents.base import run_agent
-from docuhive.agents.tools import build_tools
+from docuhive.agents.tools import build_tools, restricted_doc_ids
 from docuhive.agents.tools.invoices import dated_answer, invoice_day
 from docuhive.ai import router, routing
 from docuhive.ai.settings import get_ai_settings
@@ -54,7 +54,10 @@ async def ask(
     if task == "chat" and day and settings.enabled and t.max_tool_calls >= 3:
         routes = router.resolve(task, restricted=local_only)
         chosen = next((r for r in routes if str(r) == route), routes[0] if routes else None)
-        if chosen and chosen.local and (events := dated_answer(user, scope, day)):
+        # No model sees the lookup. Respect masking in case a later turn sends this
+        # conversation to a cloud route.
+        masked = restricted_doc_ids(user) if chosen and not chosen.local else set()
+        if chosen and (events := dated_answer(user, scope, day, masked)):
             done = events.pop()
             cited = citations(done["text"], user)
             if cited:

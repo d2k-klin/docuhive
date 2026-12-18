@@ -388,3 +388,18 @@ def test_invoice_day_scope_and_ambiguity(core, fake):
     assert model.calls == []
     none = run(ask(OWNER, [], question, scope=SearchFilters(categories=["health"])))[-1]
     assert none["text"].strip() == "No matches"
+
+
+def test_mixed_route_uses_local_invoice_lookup_without_exposing_restricted_history(
+    core, fake, monkeypatch
+):
+    use_routing(monkeypatch, tasks={"chat": {"route": "cloud/m", "fallback": ["local/m"]}})
+    cloud = fake("cloud/m", script=[{"text": "Restricted"}])
+    core.docs.add("Invoice", document_type="invoice", document_date=date(2025, 2, 1))
+    core.docs.add(
+        "Invoice", category="health", document_type="invoice", document_date=date(2025, 2, 2)
+    )
+    assert run(ask(OWNER, [], "Invoice 2025-02-01?"))[-1]["local"]
+    assert not cloud.calls
+    assert run(ask(OWNER, [], "Invoice 2025-02-02?"))[-1]["text"].strip() == "Restricted"
+    assert run(ask(OWNER, [], "Invoice 2025-02-02?", local_only=True))[-1]["citations"]
