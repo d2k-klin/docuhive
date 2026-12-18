@@ -57,3 +57,18 @@ def test_controlled_categories_example_runs():
         env=dict(os.environ, DOCUHIVE_ENV="test"),
     )
     assert "Disabled category rejected; custom category accepted" in result.stdout
+
+
+def test_expenses_example_runs():
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(Path(__file__).resolve().parents[2] / "examples/learn/07_expenses.py"),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=20,
+        env=dict(os.environ, DOCUHIVE_ENV="test"),
+    )
+    assert "Date and price rejected" in result.stdout and "Reference matched" in result.stdout

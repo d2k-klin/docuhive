@@ -6,6 +6,7 @@
 
 | Path | What it is |
 | --- | --- |
+| [`0011_task_schedules.py`](0011_task_schedules.py) | Owner-scoped schedules for reports and reminders |
 | [`0001_intel.py`](0001_intel.py) | Empty baseline; the following revisions add the AI and email tables |
 | [`0002_ai_runs.py`](0002_ai_runs.py) | ai_runs: every model attempt |
 | [`0003_review.py`](0003_review.py) | review_items: AI suggestions waiting for a person |

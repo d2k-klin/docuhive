@@ -1,5 +1,6 @@
 "use client";
 
+import { TaskSchedule } from "@/components/intel/TaskSchedule";
 import * as React from "react";
 import Link from "next/link";
 import { CalendarClock, Check, X } from "lucide-react";
@@ -40,10 +41,11 @@ export default function RemindersPage() {
   return (
     <Page narrow>
       <PageHeader title="Reminders" description="Deadlines found in your documents: due dates, contract ends, notice periods, renewals." />
+      <Card className="mb-4" title="Personal reminders"><TaskSchedule /></Card>
       {error && <div className="mb-4"><ErrorBox error={error} /></div>}
       {list.loading && !list.data ? <Skeleton rows={5} /> : list.error ? <ErrorBox error={list.error} onRetry={list.reload} /> :
         byMonth.size === 0 ? (
-          <Empty icon={CalendarClock} text="No upcoming deadlines. They appear here when documents with due dates or contract ends are added."
+          <Empty icon={CalendarClock} text="No active reminders. Scheduled reminders appear here when due."
             action={<Button asChild variant="secondary"><Link href="/settings/notifications">Set up notifications</Link></Button>} />
         ) : (
           <div className="space-y-4">

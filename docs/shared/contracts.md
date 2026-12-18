@@ -662,3 +662,13 @@ date or local filing date if missing. It returns monthly counts, page and catego
 statistics, the prior period count and possible milestones with source references.
 Only dated documents can suggest events. No raw text, amounts or personal details
 are copied onto slides automatically. Confirmation, notes and export stay in the browser.
+
+## Schedules and monthly totals (0.17)
+
+Intel owns GET and POST /api/chat/schedules and DELETE /api/chat/schedules/{id}.
+A schedule belongs to one user and targets either their saved analysis or their personal reminder.
+Accept a local start, IANA time zone and once, daily, weekly or monthly frequency.
+The default worker processes due schedules every minute and coalesces missed runs.
+Monthly expense answers use scoped query_facts sums by document date and currency.
+Matching issuer, invoice reference, currency and amount can pair a receipt with its invoice.
+Document counts, lists and original records are unchanged.

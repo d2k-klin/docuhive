@@ -2,6 +2,10 @@
 # The overlay replaces this list (overlay rule: lists replace).
 version: 1
 templates:
+  - id: monthly-expenses
+    name: "Monthly expenses by currency"
+    prompt: "Show my monthly expenses this year"
+    filters: {}
   - id: utilities-by-month
     name: "Utilities spend by month (this year)"
     prompt: >-

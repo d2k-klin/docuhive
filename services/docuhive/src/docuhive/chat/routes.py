@@ -19,7 +19,8 @@ from docuhive.ai import routing
 from docuhive.ai.budgets import BudgetExceeded
 from docuhive.ai.http import User, fail
 from docuhive.ai.privacy import NoAllowedRoute
-from docuhive.chat.models import Analysis, ChatMessage, ChatSession
+from docuhive.chat.models import Analysis, ChatMessage, ChatSession, Schedule
+from docuhive.chat.schedules import ScheduleIn, utc
 from docuhive.contracts import CurrentUser, SearchFilters
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
@@ -182,7 +183,11 @@ async def answer_stream(sid: int, user: CurrentUser, content: str) -> AsyncItera
     with db.session() as s:
         sess = _own(s, sid, user)
         history = [
-            {"role": m.role, "content": m.content}
+            {
+                "role": m.role,
+                "content": m.content,
+                "limited_local": m.flags.get("local") and m.flags.get("limited"),
+            }
             for m in s.scalars(
                 select(ChatMessage).where(ChatMessage.session_id == sid).order_by(ChatMessage.id)
             )
@@ -383,3 +388,43 @@ def run_analysis(aid: int, user: User) -> dict:
         dedupe_key=f"analysis:{aid}",
     )
     return {"job_id": job, "status": "queued"}
+
+
+def _schedule_out(task: Schedule) -> dict:
+    return {
+        "id": task.id,
+        "analysis_id": task.analysis_id,
+        "label": task.label,
+        "frequency": task.frequency,
+        "zone": task.zone,
+        "next_at": utc(task.next_at),
+    }
+
+
+@router.get("/schedules")
+def schedules(user: User) -> dict:
+    with db.session() as s:
+        rows = s.scalars(
+            select(Schedule).where(Schedule.user_id == user.id).order_by(Schedule.next_at)
+        )
+        return {"items": [_schedule_out(row) for row in rows]}
+
+
+@router.post("/schedules")
+def create_schedule(body: ScheduleIn, user: User) -> dict:
+    task = body.create(user.id)
+    with db.session() as s:
+        if task.analysis_id:
+            _own_analysis(s, task.analysis_id, user)
+        s.add(task)
+        s.flush()
+        return _schedule_out(task)
+
+
+@router.delete("/schedules/{schedule_id}")
+def cancel_schedule(schedule_id: int, user: User) -> dict:
+    with db.session() as s:
+        stmt = delete(Schedule).where(Schedule.id == schedule_id, Schedule.user_id == user.id)
+        if s.scalar(stmt.returning(Schedule.id)) is None:
+            fail(404, "not_found", "Schedule not found.")
+    return {"ok": True}

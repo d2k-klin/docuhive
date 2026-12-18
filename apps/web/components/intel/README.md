@@ -6,6 +6,7 @@
 
 | Path | What it is |
 | --- | --- |
+| [`TaskSchedule.tsx`](TaskSchedule.tsx) | Schedule a report or personal reminder and cancel future runs |
 | [`ConnectMailbox.tsx`](ConnectMailbox.tsx) | Provider selection, secure mailbox connection and inline setup guidance |
 | [`CategorySettings.tsx`](CategorySettings.tsx) | Shared predefined and custom document categories |
 | [`DocumentAIStatus.tsx`](DocumentAIStatus.tsx) | Batched live AI status for uploads, document lists and details |
