@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/lib/utils";
+
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -206,51 +208,57 @@ function SourcesPage() {
         </Card>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Mailboxes">
-          {accounts.loading && !accounts.data ? <Skeleton rows={2} /> : accounts.error ? <ErrorBox error={accounts.error} onRetry={accounts.reload} /> :
-            !accounts.data?.items.length ? <p className="text-sm text-text-muted">Your connected mailboxes will appear here. Choose a provider above to get started.</p> : (
-              <ul className="divide-y divide-border">
-                {accounts.data.items.map((a) => (
-                  <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate font-medium">{a.display_name || a.address}</span>
-                        <Badge tone={STATUS_TONE[a.status]}>{STATUS_TEXT[a.status] ?? a.status}</Badge>
-                      </div>
-                      <p className="text-xs text-text-muted">{PROVIDER[a.provider]} · {a.address} · last check {a.last_sync_at ? formatDate(a.last_sync_at) : "queued"}</p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {a.status === "needs_reauth" ? (
-                        <Button size="sm" asChild><a href={`/api/sources/oauth/${a.provider === "gmail" ? "google" : "microsoft"}/start`}>Reconnect</a></Button>
-                      ) : (
-                        <>
-                          <Button size="sm" variant="secondary" aria-label={`Sync ${a.address} now`} onClick={() => call(api(`/api/sources/accounts/${a.id}/sync`, { method: "POST" }), accounts.reload)}><RefreshCw aria-hidden="true" /></Button>
-                          <Button size="sm" variant="secondary" onClick={() => call(api(`/api/sources/accounts/${a.id}`, { method: "PATCH", json: { paused: a.status !== "paused" } }), accounts.reload)}>
-                            {a.status === "paused" ? "Resume" : "Pause"}
-                          </Button>
-                          <Button size="sm" variant="secondary" disabled={importing || !["active", "paused"].includes(a.status)}
-                            onClick={() => {
-                              if (range?.account !== a.id) setRange(recent(a.id));
-                              requestAnimationFrame(() => document.getElementById("mail-history")?.scrollIntoView({ block: "center" }));
-                            }}>
-                            <History aria-hidden="true" /> Import older email
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                    <MailboxFilter account={a} onSaved={() => {
-                      accounts.reload();
-                      setNotice(`Attachment filter saved for ${a.address}. Previously processed mail is unchanged.`);
-                    }} />
-                  </li>
-                ))}
-              </ul>
-            )}
-        </Card>
+      <div className={cn("grid items-start gap-4", range && mailbox && "lg:grid-cols-2")}>
         <div className="min-w-0 space-y-4">
-          {range && mailbox && (
-            <Card title="Import existing attachments">
+          <Card title="Mailboxes">
+            {accounts.loading && !accounts.data ? <Skeleton rows={2} /> : accounts.error ? <ErrorBox error={accounts.error} onRetry={accounts.reload} /> :
+              !accounts.data?.items.length ? <p className="text-sm text-text-muted">Your connected mailboxes will appear here. Choose a provider above to get started.</p> : (
+                <ul className="divide-y divide-border">
+                  {accounts.data.items.map((a) => (
+                    <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="truncate font-medium">{a.display_name || a.address}</span>
+                          <Badge tone={STATUS_TONE[a.status]}>{STATUS_TEXT[a.status] ?? a.status}</Badge>
+                        </div>
+                        <p className="break-words text-xs text-text-muted">{PROVIDER[a.provider]} · {a.address} · last check {a.last_sync_at ? formatDate(a.last_sync_at) : "queued"}</p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {a.status === "needs_reauth" ? (
+                          <Button size="sm" asChild><a href={`/api/sources/oauth/${a.provider === "gmail" ? "google" : "microsoft"}/start`}>Reconnect</a></Button>
+                        ) : (
+                          <>
+                            <Button size="sm" variant="secondary" aria-label={`Sync ${a.address} now`} onClick={() => call(api(`/api/sources/accounts/${a.id}/sync`, { method: "POST" }), accounts.reload)}><RefreshCw aria-hidden="true" /></Button>
+                            <Button size="sm" variant="secondary" onClick={() => call(api(`/api/sources/accounts/${a.id}`, { method: "PATCH", json: { paused: a.status !== "paused" } }), accounts.reload)}>
+                              {a.status === "paused" ? "Resume" : "Pause"}
+                            </Button>
+                            <Button size="sm" variant="secondary" disabled={importing || !["active", "paused"].includes(a.status)}
+                              onClick={() => {
+                                if (range?.account !== a.id) setRange(recent(a.id));
+                                requestAnimationFrame(() => document.getElementById("mail-history")?.scrollIntoView({ block: "center" }));
+                              }}>
+                              <History aria-hidden="true" /> Import older email
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                      <MailboxFilter account={a} onSaved={() => {
+                        accounts.reload();
+                        setNotice(`Attachment filter saved for ${a.address}. Previously processed mail is unchanged.`);
+                      }} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+          </Card>
+          <Card title="History imports">
+            {backfills.loading && !backfills.data ? <Skeleton rows={2} /> : backfills.error ? <ErrorBox error={backfills.error} onRetry={backfills.reload} /> : backfills.data?.items.length ? (
+              <div className="space-y-2">{backfills.data.items.map((b) => <BackfillCard key={b.id} b={b} address={accounts.data?.items.find((a) => a.id === b.account_id)?.address} onChange={backfills.reload} onError={setError} />)}</div>
+            ) : <p className="text-sm text-text-muted">None yet. Use “Import older email” on a mailbox to bring in older documents.</p>}
+          </Card>
+        </div>
+        {range && mailbox && (
+          <Card title="Import existing attachments">
             <form id="mail-history" className="space-y-3" onSubmit={(e) => {
               e.preventDefault();
               if (importing || inProgress) return;
@@ -283,20 +291,14 @@ function SourcesPage() {
               </fieldset>
               {range.from && range.to && range.from > range.to ? <p role="alert" className="text-sm text-danger">Choose an end date on or after the start date.</p> :
                 <p className="text-sm text-text-muted">{overlaps && "This overlaps a previous import. "}Previously checked messages are skipped. Automatic sync stays unchanged.</p>}
-              {inProgress && <p className="text-sm">Finish or cancel the current import below before starting another.</p>}
+              {inProgress && <p className="text-sm">Finish or cancel the current import in History imports before starting another.</p>}
               <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="secondary" disabled={importing} onClick={() => setRange(null)}>Skip for now</Button>
                 <Button type="submit" disabled={importing || inProgress || !range.from || !range.to || range.from > range.to}>{importing ? "Starting import…" : "Import attachments"}</Button>
               </div>
             </form>
-            </Card>
-          )}
-        <Card title="History imports">
-          {backfills.loading && !backfills.data ? <Skeleton rows={2} /> : backfills.error ? <ErrorBox error={backfills.error} onRetry={backfills.reload} /> : backfills.data?.items.length ? (
-            <div className="space-y-2">{backfills.data.items.map((b) => <BackfillCard key={b.id} b={b} address={accounts.data?.items.find((a) => a.id === b.account_id)?.address} onChange={backfills.reload} onError={setError} />)}</div>
-          ) : <p className="text-sm text-text-muted">None yet. Use “Import older email” on a mailbox to bring in older documents.</p>}
-        </Card>
-        </div>
+          </Card>
+        )}
       </div>
 
       <Card title="Email activity" className="mt-4" actions={

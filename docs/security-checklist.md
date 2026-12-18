@@ -3,7 +3,7 @@
 The NFR-02 hardening checklist from [OA-M8](Developer-OA/05-ops-security-cloud.md#81-security-checklist-nfr-02--docssecurity-checklistmd-every-box-ticked), with the evidence for each item. Last checked 2026-11-05.
 
 - [x] **Dependencies.** CI runs `pip-audit` and `npm audit --omit=dev --audit-level=high` ([ci.yml](../.github/workflows/ci.yml)). Dependabot runs weekly for uv, npm and GitHub Actions ([dependabot.yml](../.github/dependabot.yml)).
-- [x] **Licences.** CI runs `deploy/scripts/check_licenses.py` and `license-checker`. [THIRD_PARTY.md](../THIRD_PARTY.md) lists Ghostscript and unpaper as separate subprocesses.
+- [x] **Licences.** CI runs `deploy/scripts/check_licenses.py` for Python and the npm lockfile. [THIRD_PARTY.md](../THIRD_PARTY.md) lists Ghostscript and unpaper as separate subprocesses.
 - [x] **Secrets.**
   - gitleaks runs in pre-commit and in CI.
   - The production `.env.production` is mode 600 ([operations guide](setup/operations.md)).

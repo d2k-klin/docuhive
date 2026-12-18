@@ -75,11 +75,11 @@ export function FilterBar({
       onChange({ ...value, [key]: event.target.value });
   return (
     <div
-      className="flex flex-wrap items-end gap-2"
+      className="grid grid-cols-2 items-end gap-2 sm:grid-cols-4 [&>label]:min-w-0 [&>label]:w-full"
       role="group"
       aria-label="Filters"
     >
-      <label className="w-full sm:w-52">
+      <label>
         <span className="sr-only">Category</span>
         <select
           className={control}
@@ -94,7 +94,7 @@ export function FilterBar({
           ))}
         </select>
       </label>
-      <label className="w-full sm:w-44">
+      <label>
         <span className="sr-only">Document type</span>
         <select
           className={control}
@@ -109,27 +109,11 @@ export function FilterBar({
           ))}
         </select>
       </label>
-      <label className="w-full sm:w-40">
+      <label>
         <span className="sr-only">Tag</span>
         <Input placeholder="Tag" value={value.tag} onChange={set("tag")} />
       </label>
-      <label className="w-full sm:w-40">
-        <span className="sr-only">From date</span>
-        <Input
-          type="date"
-          value={value.date_from}
-          onChange={set("date_from")}
-        />
-      </label>
-      <label className="w-full sm:w-40">
-        <span className="sr-only">To date</span>
-        <Input type="date" value={value.date_to} onChange={set("date_to")} />
-      </label>
-      <GapFilter
-        value={value.missing}
-        onChange={(missing) => onChange({ ...value, missing })}
-      />
-      <label className="w-full sm:w-40">
+      <label>
         <span className="sr-only">Source</span>
         <select
           className={control}
@@ -146,6 +130,22 @@ export function FilterBar({
           <option value="plugin">Plugin</option>
         </select>
       </label>
+      <label>
+        <span className="sr-only">From date</span>
+        <Input
+          type="date"
+          value={value.date_from}
+          onChange={set("date_from")}
+        />
+      </label>
+      <label>
+        <span className="sr-only">To date</span>
+        <Input type="date" value={value.date_to} onChange={set("date_to")} />
+      </label>
+      <GapFilter
+        value={value.missing}
+        onChange={(missing) => onChange({ ...value, missing })}
+      />
       {Object.values(value).some(Boolean) && (
         <Button variant="ghost" onClick={() => onChange(noFilters)}>
           Clear filters
@@ -197,7 +197,7 @@ export function DocumentTable({
   };
   return (
     <div className="overflow-x-auto rounded-card border border-border bg-surface">
-      <table className="w-full text-left text-base">
+      <table className="document-list w-full text-left text-base">
         {link && progress.error && (
           <caption className="p-3 text-left text-sm">
             AI progress could not be refreshed.{" "}
@@ -207,9 +207,9 @@ export function DocumentTable({
           </caption>
         )}
         <thead className="text-xs font-medium tracking-[0.02em] text-text-muted">
-          <tr className="h-9 border-b border-border">
+          <tr className="border-b border-border sm:h-9">
             {onSelect && (
-              <th scope="col" className="w-10 px-3">
+              <th scope="col" className="selection w-10 px-3">
                 <input
                   type="checkbox"
                   className={checkbox}
@@ -244,14 +244,14 @@ export function DocumentTable({
             <tr
               key={doc.id}
               className={
-                "h-11 border-b border-border last:border-0 hover:bg-surface-2" +
+                "border-b border-border last:border-0 hover:bg-surface-2 sm:h-11" +
                 (selected?.has(doc.id)
                   ? " shadow-[inset_2px_0_0_var(--primary)]"
                   : "")
               }
             >
               {onSelect && (
-                <td className="px-3">
+                <td className="selection px-3">
                   <input
                     type="checkbox"
                     className={checkbox}
@@ -261,7 +261,7 @@ export function DocumentTable({
                   />
                 </td>
               )}
-              <td className="max-w-80 break-words px-3">
+              <td className="document-title break-words px-3 [overflow-wrap:anywhere] sm:min-w-48 sm:max-w-80 sm:py-2">
                 {link ? (
                   <Link
                     href={`/documents/${doc.id}`}
@@ -303,12 +303,17 @@ export function DocumentTable({
                   </span>
                 )}
               </td>
-              <td className="break-words px-3">{doc.correspondent || "—"}</td>
               <td className="break-words px-3">
+                <span className="text-text-muted sm:hidden">Sender · </span>
+                {doc.correspondent || "—"}
+              </td>
+              <td className="break-words px-3">
+                <span className="text-text-muted sm:hidden">Category · </span>
                 {progress.items[doc.id]?.category_label ||
                   (doc.category ? labels[doc.category] || doc.category : "—")}
               </td>
               <td className="break-words px-3 text-sm text-text-muted">
+                <span className="sm:hidden">Tags · </span>
                 {doc.tags.join(", ") || "—"}
               </td>
               {link && (

@@ -678,3 +678,15 @@ Document counts, lists and original records are unchanged.
 History imports use inclusive date_from and date_to. The job converts the end to exclusive
 midnight once. IMAP rounds a partial final day up, preserving an exact midnight boundary.
 Historical imports leave the account sync cursor and attachment limit in place.
+
+## Booking receipt revisions (1.0.0)
+
+Amount aggregates count revised receipts once when the same issuer, booking code, document
+date, currency, amount and dated payment evidence agree. Counts and lists retain every source.
+
+
+## Layout and setup checks (1.0.0)
+
+The app keeps one content edge for signed-in pages. Below 1024 CSS pixels the main
+navigation uses a menu. Mail setup checks use the current owner's account summary,
+including reconnect notices, without loading credentials. No schema changes.

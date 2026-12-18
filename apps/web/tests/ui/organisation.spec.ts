@@ -403,12 +403,23 @@ test("filing inbox combines source, missing details and a pinned view", async ({
   const missing = page.getByRole("combobox", { name: "Missing details" });
   await expect(missing).toHaveValue("date");
   await expect(page.getByText("Missing date, tags")).toBeVisible();
-  await page.getByRole("button", { name: "Filing inbox" }).click();
+  const inbox = page.getByRole("button", { name: "Filing inbox" });
+  await inbox.click();
+  await expect(inbox).toHaveAttribute("aria-pressed", "true");
+  await expect(inbox).toHaveCSS("transition-property", "none");
   await expect(missing).toHaveValue("essentials");
   await page
     .getByRole("combobox", { name: "Source", exact: true })
     .selectOption("email");
   await expect(page.getByRole("link", { name: "Email invoice" })).toBeVisible();
+  if (page.viewportSize()!.width < 640) {
+    const row = page.getByRole("link", { name: "Email invoice" }).locator("..");
+    expect((await row.boundingBox())!.width).toBeGreaterThan(240);
+    const table = page.locator("main table").first();
+    expect(await table.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+  }
   await verify(page, info, "filing.png");
   await page.getByRole("button", { name: "Save this view" }).click();
   await page.getByRole("button", { name: "Save view", exact: true }).click();

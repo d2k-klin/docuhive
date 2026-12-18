@@ -467,7 +467,7 @@ test("E2E-14 ask with no results, and chat history @J4 @QA-02 @QA-07", async ({
   await page.reload();
   await page
     .getByRole("complementary", { name: "Chats" })
-    .getByRole("button", { name: question })
+    .getByRole("button", { name: question, exact: true })
     .click();
   await expect(
     main.getByText("I could not find matching documents. Try broader dates."),

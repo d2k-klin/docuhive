@@ -175,3 +175,23 @@ def test_scheduled_dispatch_is_transactional(pg):
         s.delete(s.scalars(select(Analysis)).one())
     with db.session() as s:
         assert s.scalar(select(Schedule)) is None
+
+
+def test_mail_setup_reads_committed_account_summary_for_owner_only(pg):
+    from docuhive.mail.models import MailAccount
+    from docuhive.mail.routes import setup_status
+
+    with db.session() as session:
+        for user in (OWNER, OTHER):
+            session.add(
+                MailAccount(
+                    owner_id=user.id,
+                    provider="imap",
+                    address=f"{user.username}@example.org",
+                    enc_credentials=b"test",
+                    status="needs_reauth",
+                )
+            )
+    checks = {check.id: check for check in setup_status(OWNER)}
+    assert checks["mail.accounts"].message.startswith("1 connected,")
+    assert checks["mail.reauth"].message == "Reconnect: owner@example.org."

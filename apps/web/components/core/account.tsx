@@ -46,12 +46,12 @@ export function AccountPage({
     }
   }
   return (
-    <Page narrow>
+    <Page>
       <PageHeader
         title="Settings"
         description={`Signed in as ${username} (${role}).`}
       />
-      <div className="space-y-6">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title="Password">
           <p className="mb-4 text-sm text-text-muted">
             Changing it signs you out everywhere, this browser included, and
@@ -113,38 +113,40 @@ export function AccountPage({
             </div>
           </form>
         </Card>
-        <TwoFactor />
-        <Card title="More settings">
-          <ul className="space-y-2 text-sm">
-            <li>
-              <Link
-                className="text-primary underline underline-offset-2"
-                href="/settings/tokens"
-              >
-                API tokens
-              </Link>{" "}
-              for scripts, iOS Shortcuts and other agents
-            </li>
-            <li>
-              <Link
-                className="text-primary underline underline-offset-2"
-                href="/settings/notifications"
-              >
-                Notifications
-              </Link>{" "}
-              and reminders
-            </li>
-            <li>
-              <Link
-                className="text-primary underline underline-offset-2"
-                href="/trash"
-              >
-                Trash
-              </Link>{" "}
-              to restore deleted documents
-            </li>
-          </ul>
-        </Card>
+        <div className="min-w-0 space-y-4">
+          <TwoFactor />
+          <Card title="More settings">
+            <ul className="space-y-2 text-sm">
+              <li>
+                <Link
+                  className="text-primary underline underline-offset-2"
+                  href="/settings/tokens"
+                >
+                  API tokens
+                </Link>{" "}
+                for scripts, iOS Shortcuts and other agents
+              </li>
+              <li>
+                <Link
+                  className="text-primary underline underline-offset-2"
+                  href="/settings/notifications"
+                >
+                  Notifications
+                </Link>{" "}
+                and reminders
+              </li>
+              <li>
+                <Link
+                  className="text-primary underline underline-offset-2"
+                  href="/trash"
+                >
+                  Trash
+                </Link>{" "}
+                to restore deleted documents
+              </li>
+            </ul>
+          </Card>
+        </div>
       </div>
     </Page>
   );

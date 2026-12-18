@@ -288,17 +288,39 @@ export default function AskPage() {
   const localOnly = forced || Boolean(chosen.local_only);
   return (
     <Page>
-      <div className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
-        <aside aria-label="Chats" className="space-y-2">
+      <header className="mb-6 flex flex-wrap items-center gap-2" aria-label="Chat scope">
+        <h1 className="mr-auto w-full text-xl sm:w-auto font-semibold">Ask</h1>
+        <select disabled={locked} aria-label="Category" className={cn(controlSm, "min-w-0 max-sm:!h-control-lg max-sm:flex-1 sm:!w-44")}
+          value={chosen.filters?.categories?.[0] ?? ""}
+          onChange={(e) => patch({ filters: e.target.value ? { categories: [e.target.value] } : {} })}>
+          <option value="">All categories</option>
+          {tax.data?.categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+        </select>
+        <select aria-label="Model" className={cn(controlSm, "min-w-0 max-sm:!h-control-lg max-sm:flex-1 sm:!w-48")} value={chosen.route ?? ""}
+          onChange={(e) => patch({ route: e.target.value || null })} disabled={locked || localOnly}>
+          <option value="">Default model</option>
+          {routes.data?.items.map((r) => <option key={r.route} value={r.route}>{r.route}{r.local ? " (local)" : ""}</option>)}
+        </select>
+        <div className="flex items-center gap-2 max-sm:w-full">
+          <label className="flex h-control-sm items-center gap-2 text-sm">
+            <input type="checkbox" className="size-4" checked={localOnly} disabled={locked || forced || !routes.data?.local_available}
+              onChange={(e) => patch({ local_only: e.target.checked })} />
+            {forced && <Lock aria-hidden="true" className="size-3" />} Local only
+          </label>
+          <LocalBadge local={localOnly || Boolean(routes.data?.items.find((r) => r.default)?.local)} />
+        </div>
+      </header>
+      <div className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
+        <aside aria-label="Chats" className="min-w-0 space-y-2 lg:sticky lg:top-6 lg:self-start">
           <Button disabled={busy || opening} className="w-full" onClick={() => { voice.cancel(); setActive(null); setDraft({}); setMessages([]); }}>
             <MessageSquarePlus aria-hidden="true" /> New chat
           </Button>
           {sessions.loading && !sessions.data ? <Skeleton rows={4} /> : (
-            <ul className="space-y-1">
+            <ul className="max-h-24 space-y-1 overflow-y-auto md:max-h-[4.75rem] lg:max-h-[calc(100dvh-10rem)]">
               {sessions.data?.items.map((s) => (
                 <li key={s.id} className="flex items-center">
                   <button disabled={busy || opening} onClick={() => open(s)}
-                    className={cn("flex h-control min-w-0 flex-1 items-center rounded px-3 text-left text-sm hover:bg-surface-2",
+                    className={cn("flex h-control min-w-0 flex-1 items-center max-md:h-control-lg rounded px-3 text-left text-sm hover:bg-surface-2",
                       active?.id === s.id && "bg-surface-2 font-medium")}>
                     <span className="truncate">{s.title || "New chat"}</span>
                   </button>
@@ -311,31 +333,11 @@ export default function AskPage() {
             </ul>
           )}
         </aside>
-        <section className="flex min-h-[70vh] min-w-0 flex-col">
-          <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="Chat scope">
-            <h1 className="mr-auto text-xl font-semibold">Ask</h1>
-            <select disabled={locked} aria-label="Category" className={cn(controlSm, "w-48")}
-              value={chosen.filters?.categories?.[0] ?? ""}
-              onChange={(e) => patch({ filters: e.target.value ? { categories: [e.target.value] } : {} })}>
-              <option value="">All categories</option>
-              {tax.data?.categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-            </select>
-            <select aria-label="Model" className={cn(controlSm, "w-56")} value={chosen.route ?? ""}
-              onChange={(e) => patch({ route: e.target.value || null })} disabled={locked || localOnly}>
-              <option value="">Default model</option>
-              {routes.data?.items.map((r) => <option key={r.route} value={r.route}>{r.route}{r.local ? " (local)" : ""}</option>)}
-            </select>
-            <label className="flex h-control-sm items-center gap-2 text-sm">
-              <input type="checkbox" className="size-4" checked={localOnly} disabled={locked || forced || !routes.data?.local_available}
-                onChange={(e) => patch({ local_only: e.target.checked })} />
-              {forced && <Lock aria-hidden="true" className="size-3" />} Local only
-            </label>
-            <LocalBadge local={localOnly || Boolean(routes.data?.items.find((r) => r.default)?.local)} />
-          </div>
+        <section className="mx-auto flex w-full min-w-0 max-w-3xl flex-col lg:min-h-[calc(100dvh-10rem)]">
           {error && <div className="mb-3"><ErrorBox error={error} /></div>}
           <div className="flex-1 space-y-6 pb-4" aria-live="polite">
             {messages.length === 0 ? (
-              <div className="mx-auto max-w-xl space-y-3 pt-8 text-center">
+              <div className="mx-auto max-w-xl space-y-3 lg:pt-8 text-center">
                 <p className="text-text-muted">Ask about your documents. Answers cite the documents they come from, and totals are computed from your data.</p>
                 <div className="flex flex-col gap-2">
                   {SUGGESTIONS.map((s) => (
@@ -349,7 +351,7 @@ export default function AskPage() {
               </div>
             ) : (
               messages.map((m, i) => m.role === "user" ? (
-                <div key={i} className="ml-auto max-w-[80%] rounded-card bg-surface-2 px-4 py-2">{m.content}</div>
+                <div key={i} className="ml-auto max-w-[80%] break-words rounded-card bg-surface-2 px-4 py-2">{m.content}</div>
               ) : (
                 <div key={i} className="max-w-full break-words">
                   <AssistantMessage m={m} />

@@ -4,6 +4,27 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-18
+
+### Changed
+
+- Align page headings and status notices across the archive. Tablet navigation folds away to give documents and Ask more space. On wider screens, related forms and lists sit side by side.
+- Stack document metadata on phones and free up space when a preview is unavailable.
+- Update the web, Python and browser test dependencies and the pinned Node setup action. Publication waits for checks on the release commit.
+
+### Fixed
+
+- Show mail setup checks reliably when a mailbox is connected.
+- Count a booking payment once across revised receipts when issuer, dates, currency, amount, booking code, invoice field and dated payment evidence match. Lists retain every original. The report shows how many revisions were excluded.
+
+### Security
+
+- Refresh transitive development dependencies. CI now audits development tools and checks production package licenses directly from the npm lockfile, including optional platform packages.
+
+### Verification
+
+- The [manual checks register](docs/Developer-QA/manual-checks.md) lists the outstanding hardware, external account, accessibility and onboarding checks.
+
 ## [0.17.1] - 2026-12-18
 
 ### Changed

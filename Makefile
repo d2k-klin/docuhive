@@ -112,7 +112,7 @@ learn:
 
 license-check:
 	$(UV) run python deploy/scripts/check_licenses.py
-	$(NPM) exec -- license-checker --production --failOn 'AGPL;AGPL-3.0;AGPL-3.0-only;AGPL-3.0-or-later' --excludePrivatePackages
+	$(UV) run python deploy/scripts/check_licenses.py --web
 
 # QA owns these additive targets. Contract tests use a separate disposable DB.
 QA_RUN = UV_CACHE_DIR=$(CURDIR)/tmp/qa/uv-cache UV_PROJECT_ENVIRONMENT=.venv-qa $(UV) run --frozen --all-packages --all-extras
@@ -151,7 +151,7 @@ qa-boundaries:
 	$(QA_RUN) lint-imports --no-cache
 
 qa-e2e:
-	$(QA_RUN) python tests/system/tools/browser.py
+	$(QA_RUN) python tests/system/tools/browser.py $(QA_BROWSER_ARGS)
 
 qa-e2e-smoke:
 	$(QA_RUN) python tests/system/tools/browser.py --grep @smoke

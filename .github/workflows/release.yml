@@ -9,11 +9,13 @@ on:
     branches: [main]
 
 permissions:
+  actions: read
   contents: write
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Publish the release for a new version
@@ -37,6 +39,21 @@ jobs:
             echo "::error::Tag v$version exists without a release; check what it points to and publish it by hand"
             exit 1
           fi
+          # Check this push, even if another commit has landed on main while tests ran.
+          while true; do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=push&head_sha=$GITHUB_SHA&branch=main" \
+              --jq '[.workflow_runs[] | select(.path != ".github/workflows/release.yml")]')
+            jq -r '.[] | [.name, (.conclusion // .status)] | @tsv' <<<"$runs"
+            if jq -e 'any(.[]; .status == "completed" and .conclusion != "success")' <<<"$runs" >/dev/null; then
+              echo "::error::A check failed or was cancelled. Resolve it and rerun this job."
+              exit 1
+            fi
+            if jq -e '(["ci.yml", "ocr-image.yml", "system.yml"] - [.[] | .path | split("/")[-1]]) == []
+              and all(.[]; .conclusion == "success")' <<<"$runs" >/dev/null; then
+              break
+            fi
+            sleep 20
+          done
           python3 deploy/scripts/release_notes.py "$version" > notes.md
           gh release create "v$version" --target "$GITHUB_SHA" --title "DocuHive $version" \
             --notes-file notes.md --latest \

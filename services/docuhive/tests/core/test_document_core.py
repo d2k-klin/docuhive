@@ -790,3 +790,43 @@ def test_mobile_receipt_is_private_and_requires_verified_vault(core, monkeypatch
     original = next(vault.root().glob(f"*/{doc_id}/original.pdf"))
     original.write_bytes(b"synthetic corruption")
     assert state() == duplicate() == "unverified"
+
+
+def test_metadata_upgrade_preserves_fields_and_rejects_bad_input(monkeypatch):
+    from docuhive.vault import migrate
+
+    with pytest.raises(ValueError, match="must be an object"):
+        migrate.upgrade([])
+    monkeypatch.setattr(migrate, "MIGRATIONS", [lambda data: data | {"tags": []}])
+    monkeypatch.setattr(migrate, "CURRENT", 2)
+    original = {"schema": 1, "name": "original"}
+    upgraded = migrate.upgrade(original)
+    assert upgraded == {"name": "original", "schema": 2, "tags": []}
+    assert migrate.upgrade(upgraded) == upgraded and original["schema"] == 1
+
+
+def test_rebuild_reports_invalid_folder_and_rolls_back_rejected_record(core, monkeypatch):
+    from docuhive.vault import rebuild
+    from sqlalchemy.exc import SQLAlchemyError
+
+    doc_id = stored_document(core)
+    folder = next(vault.root().glob(f"*/{doc_id}"))
+    bad = folder.parent / "01JCBADBADBADBADBADBADBADB"
+    bad.mkdir()
+    shutil.copyfile(folder / "meta.json", bad / "meta.json")
+    original = (folder / "archive.pdf").read_bytes()
+
+    def reject(session, *args):
+        session.get(Document, doc_id).title = "partial change"
+        raise SQLAlchemyError("private database message")
+
+    monkeypatch.setattr(rebuild, "upsert", reject)
+    report = rebuild.rebuild()
+    assert not report.documents and not report.updated
+    assert {error.error for error in report.errors} == {
+        "meta.json id does not match its folder",
+        "database rejected the document (SQLAlchemyError)",
+    }
+    with db.session() as session:
+        assert session.get(Document, doc_id).title != "partial change"
+    assert (folder / "archive.pdf").read_bytes() == original

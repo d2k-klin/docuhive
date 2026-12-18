@@ -69,26 +69,28 @@ export function LinkedFolders() {
     return () => clearInterval(timer);
   }, [scanning, reload]);
   return (
-    <Page narrow>
+    <Page>
       <PageHeader
         title="Linked folders"
         description="Folders on your NAS that DocuHive reads and analyses where they are. Your files are never moved, renamed or changed; new files are picked up every few minutes."
       />
-      <div className="space-y-4">
-        {list.error ? (
-          <ErrorBox error={list.error} onRetry={list.reload} />
-        ) : list.loading && !list.data ? (
-          <Skeleton rows={3} />
-        ) : !list.data?.length ? (
-          <Empty
-            icon={FolderSync}
-            text="No folders linked yet. Choose one below, for example the share with your scanned documents."
-          />
-        ) : (
-          list.data.map((f) => (
-            <LinkedCard key={f.id} folder={f} onChange={list.reload} />
-          ))
-        )}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="min-w-0 space-y-4">
+          {list.error ? (
+            <ErrorBox error={list.error} onRetry={list.reload} />
+          ) : list.loading && !list.data ? (
+            <Skeleton rows={3} />
+          ) : !list.data?.length ? (
+            <Empty
+              icon={FolderSync}
+              text="No folders linked yet. Choose one, for example the share with your scanned documents."
+            />
+          ) : (
+            list.data.map((f) => (
+              <LinkedCard key={f.id} folder={f} onChange={list.reload} />
+            ))
+          )}
+        </div>
         <AddFolder onAdded={list.reload} />
       </div>
     </Page>

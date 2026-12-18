@@ -9,7 +9,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 
 from docuhive import auth, db
 from docuhive.ai import coretables
@@ -55,6 +55,27 @@ def invoice_reference(saved: str | None, heading: str | None) -> str | None:
         return None
     ref = refs.pop()
     return ref if len(ref) >= 4 and re.search(r"\d", ref) else None
+
+
+def booking_payment(content: str | None) -> tuple[str, str] | None:
+    """Pair itinerary revisions only with one explicit booking and dated payment block."""
+    if not content:
+        return None
+    # PDF page boundaries can be form feeds directly before the total.
+    content = "\n".join(content.splitlines())
+    codes = re.findall(
+        r"(?im)^[ \t]*(?:your )?booking (?:code|reference)(?: for [^:\r\n]{1,60})?"
+        r":[ \t]*([a-z0-9-]{5,20})[ \t]*\r?$",
+        content,
+    )
+    payments = re.findall(
+        r"(?im)^[ \t]*(total payment amount[^\n]{1,64}\n"
+        r"[^\n]{0,64}\b\d{2}[./-]\d{2}[./-]\d{4}\b[^\n]{1,64})$",
+        content,
+    )
+    if len(codes) != 1 or len(payments) != 1:
+        return None
+    return codes[0].upper(), " ".join(payments[0].casefold().split())
 
 
 def query_facts(
@@ -120,7 +141,9 @@ def query_facts(
             d.c.document_type,
             d.c.correspondent_id,
             ref.c.value_text.label("invoice_number"),
-            func.substr(d.c.content, 1, 2000).label("heading"),
+            func.substr(
+                d.c.content, 1, case((d.c.document_type == "receipt", 16000), else_=2000)
+            ).label("heading"),
         )
     with db.session() as s:
         rows = [
@@ -135,12 +158,30 @@ def query_facts(
                 "num": _num(r["value_num"], r["type"]),
                 "currency": r["currency"],
                 "kind": r["document_type"] if pair else None,
+                "payment": (
+                    r["correspondent_id"],
+                    r["document_date"],
+                    r["currency"],
+                    r["value_num"],
+                    r["invoice_number"],
+                    payment,
+                )
+                if pair
+                and r["document_type"] == "receipt"
+                and r["correspondent_id"]
+                and r["document_date"]
+                and r["currency"]
+                and r["value_num"]
+                and (payment := booking_payment(r["heading"]))
+                else None,
                 "key": (r["correspondent_id"], reference, r["currency"], r["value_num"])
                 if pair
                 and r["correspondent_id"]
                 and r["currency"]
                 and r["value_num"]
-                and (reference := invoice_reference(r["invoice_number"], r["heading"]))
+                and (
+                    reference := invoice_reference(r["invoice_number"], (r["heading"] or "")[:2000])
+                )
                 else None,
             }
             for r in s.execute(q).mappings()
@@ -154,6 +195,16 @@ def query_facts(
     before = len(rows)
     rows = [r for r in rows if not (r["kind"] == "receipt" and r["key"] in invoices)]
     duplicates = before - len(rows)
+    payments = set()
+    unique = []
+    for row in rows:
+        if key := row["payment"]:
+            if key in payments:
+                continue
+            payments.add(key)
+        unique.append(row)
+    revisions = len(rows) - len(unique)
+    rows = unique
     buckets: dict[tuple[str | None, str | None], list[dict]] = defaultdict(list)
     for r in rows:
         buckets[(_group(group_by, r), r["currency"])].append(r)
@@ -199,6 +250,8 @@ def query_facts(
     summary = f"{len(rows)} rows" + (f", {totals}" if totals else "")
     if duplicates:
         summary += f", {duplicates} matching receipts already counted as invoices"
+    if revisions:
+        summary += f", {revisions} repeated booking receipts excluded"
     if excluded:
         summary += f", {excluded} restricted documents not included"
     return {
@@ -210,5 +263,6 @@ def query_facts(
         "truncated": len(rows) > MAX_ROWS,
         "excluded_restricted": excluded,
         "paired_receipts": duplicates,
+        "repeated_bookings": revisions,
         "summary": summary,
     }

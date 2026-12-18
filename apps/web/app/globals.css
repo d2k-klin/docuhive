@@ -31,8 +31,8 @@
   --primary: #2f5bea;
   --primary-hover: #2549c4;
   --primary-fg: #ffffff;
-  --success: #138a52;
-  --warning: #b26b00;
+  --success: #107644;
+  --warning: #995b00;
   --danger: #c8312b;
   --info: #2f6fb8;
   --focus-ring: #2f5bea66;
@@ -103,4 +103,29 @@ body {
     var(--primary-tint) 65%,
     color-mix(in srgb, var(--art-mint) 18%, var(--primary-tint))
   );
+}
+
+/* Stack each record on phones while keeping the table headers and selection controls. */
+@layer components {
+  @media not all and (min-width: 640px) {
+    .document-list,
+    .document-list thead,
+    .document-list tbody {
+      @apply block;
+    }
+    .document-list tr {
+      @apply grid grid-cols-[auto_minmax(0,1fr)] items-start gap-y-1 py-3;
+    }
+    .document-list th:not(.selection),
+    .document-list td:not(.selection) {
+      @apply col-start-2 text-sm;
+      overflow-wrap: anywhere;
+    }
+    .document-list th:not(.selection) ~ th {
+      @apply sr-only;
+    }
+    .document-list td.document-title {
+      @apply py-0 text-base font-medium;
+    }
+  }
 }

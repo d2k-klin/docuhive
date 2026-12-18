@@ -44,6 +44,9 @@ def monthly_answer(user: CurrentUser, scope: SearchFilters, start: date, end: da
     if paired := result["paired_receipts"]:
         noun = "receipt" if paired == 1 else "receipts"
         lines.append(f"Excluded {paired} {noun} matching invoices already counted.")
+    if revisions := result["repeated_bookings"]:
+        noun = "receipt" if revisions == 1 else "receipts"
+        lines.append(f"Excluded {revisions} revised booking {noun} for payments already counted.")
     if result["rows"]:
         table = ["| Month | Currency | Total | Sources |", "|---|---|---|---|"]
         for a in result["aggregates"]:

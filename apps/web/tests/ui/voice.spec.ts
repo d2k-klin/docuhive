@@ -119,6 +119,15 @@ test("voice turns use the text session and only local speech", async ({
     );
   const draft = page.getByRole("textbox", { name: "Your question" });
   await page.goto("/ask");
+  await expect(draft).toBeVisible();
+  const viewport = page.viewportSize()!;
+  const question = await draft.boundingBox();
+  expect(question!.width).toBeGreaterThan(viewport.width < 640 ? 180 : 360);
+  const title = await page
+    .getByRole("heading", { name: "Ask", exact: true })
+    .boundingBox();
+  const main = await page.getByRole("main").boundingBox();
+  expect(title!.x - main!.x).toBe(viewport.width < 768 ? 16 : 24);
   await button("Voice chat").click();
   await button("Talk").click();
   await button("Download language").click();

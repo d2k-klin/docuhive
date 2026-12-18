@@ -30,6 +30,8 @@ export function buttonVariants({
 } = {}) {
   return cn(
     "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded text-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+    // Toggle states can invert both colors. Interpolating them loses contrast.
+    "[&[aria-pressed]]:transition-none",
     variants[variant],
     sizes[size],
     className,

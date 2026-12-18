@@ -49,7 +49,7 @@ export function Navigation({
     ));
   }
   return (
-    <aside className="border-b border-border bg-surface md:sticky md:top-0 md:flex md:h-dvh md:w-56 md:shrink-0 md:flex-col md:border-b-0 md:border-r">
+    <aside className="border-b border-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-56 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
       <nav
         aria-label="Main navigation"
         className="flex min-h-0 flex-1 flex-col"
@@ -60,7 +60,7 @@ export function Navigation({
           }
         }}
       >
-        <div className="flex items-center justify-between gap-2 px-4 py-3 md:py-5">
+        <div className="flex items-center justify-between gap-2 px-4 py-3 md:px-6 lg:px-4 lg:py-5">
           <Link
             href="/"
             onNavigate={() => setOpen(false)}
@@ -68,7 +68,7 @@ export function Navigation({
           >
             <HiveMark /> DocuHive
           </Link>
-          <div className="flex items-center gap-1 md:hidden">
+          <div className="flex items-center gap-1 lg:hidden">
             <UserActions />
             <Button
               ref={toggle}
@@ -85,7 +85,7 @@ export function Navigation({
         </div>
         <div
           id="app-links"
-          className={`${open ? "block" : "hidden"} space-y-4 overflow-y-auto px-3 pb-4 md:block`}
+          className={`${open ? "block" : "hidden"} space-y-4 overflow-y-auto px-3 pb-4 lg:block`}
           onClick={(event) => {
             if ((event.target as Element).closest("a")) setOpen(false);
           }}
@@ -97,7 +97,7 @@ export function Navigation({
                   {name}
                 </h2>
               )}
-              <div className="grid gap-1 sm:grid-cols-2 md:grid-cols-1">
+              <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-1">
                 {links(items.filter((item) => group(item) === name))}
               </div>
               {name === "Archive" && pinned.length > 0 && (
@@ -117,12 +117,12 @@ export function Navigation({
               {name === "Workspace" && plugins}
             </div>
           ))}
-          <p className="break-all px-3 text-sm text-text-muted md:hidden">
+          <p className="break-all px-3 text-sm text-text-muted lg:hidden">
             {username}
           </p>
         </div>
       </nav>
-      <div className="hidden items-center justify-between gap-1 border-t border-border p-3 md:flex [&>div]:shrink-0">
+      <div className="hidden items-center justify-between gap-1 border-t border-border p-3 lg:flex [&>div]:shrink-0">
         <Link
           href="/settings/account"
           className="min-w-0 truncate text-sm font-medium hover:underline"
@@ -154,7 +154,7 @@ export function NavigationLink({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`flex min-h-10 items-center gap-3 rounded px-3 py-1 text-sm transition-colors md:min-h-control ${active ? "bg-[var(--primary-tint)] font-semibold text-primary-hover" : "text-text-muted hover:bg-surface-2 hover:text-text"}`}
+      className={`flex min-h-10 items-center gap-3 rounded px-3 py-1 text-sm transition-colors lg:min-h-control ${active ? "bg-[var(--primary-tint)] font-semibold text-primary-hover" : "text-text-muted hover:bg-surface-2 hover:text-text"}`}
     >
       {children}
       <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>

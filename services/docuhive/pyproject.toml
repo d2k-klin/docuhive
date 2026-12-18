@@ -4,18 +4,18 @@ build-backend = "hatchling.build"
 
 [project]
 name = "docuhive"
-version = "0.17.1"
+version = "1.0.0"
 description = "Self-hosted document platform"
 requires-python = ">=3.12,<3.13"
 license = "Apache-2.0"
 dependencies = [
-  "fastapi>=0.162.2",
+  "fastapi>=0.168.3",
   "uvicorn[standard]>=0.54.0",
   "pydantic>=2.14.3",
   "pydantic-settings>=2",
   "sqlalchemy>=2.1.8",
   "alembic>=1.15",
-  "psycopg[binary]>=3.3.6",
+  "psycopg[binary]>=3.3.10",
   "pgvector>=0.3",
   "httpx>=0.28",
   "pyyaml>=6",
@@ -33,7 +33,7 @@ dependencies = [
 ai = ["strands-agents[ollama,anthropic,openai,litellm]>=1.64.0,<2"]
 mail = []  # ponytail: OAuth + Gmail/Graph via httpx (core dep), IMAP via stdlib
 ocr = [
-  "ocrmypdf>=17.13.0,<18", "pypdfium2>=4.30", "pikepdf>=9", "img2pdf>=0.6",
+  "ocrmypdf>=17.13.0,<18", "pypdfium2>=5.15.2", "pikepdf>=9", "img2pdf>=0.6",
   "pillow>=11", "pillow-heif>=0.21", "filetype>=1.2",
 ]
 

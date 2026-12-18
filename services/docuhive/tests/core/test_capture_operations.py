@@ -260,3 +260,44 @@ def test_backup_status_is_sanitised_stale_and_guides_the_user(mounted):
     assert backup.status().stale
     login(mounted, "other")
     assert mounted.get("/api/system/backup").status_code == 403
+
+
+def test_library_retries_without_replacing_user_files(mounted, caplog):
+    add("visible", title="Example", shared=True, vault=mounted.vault)
+    add("incomplete", vault=mounted.vault, files=False)
+    with db.session() as session:
+        session.get(Document, "visible").category = "_private"
+        session.add(Setting(key=library.DISABLED, value=True))
+    library.periodic_sync({}, SimpleNamespace(log=logging.getLogger("test")))
+    assert "hardlinks_unavailable" in caplog.text
+    assert library.sync(retry=True) == {"ok": True, "links": 1}
+    link = next((mounted.vault / "library/category-_private").rglob("*.pdf"))
+    link.unlink()
+    link.write_bytes(b"separate file")
+    assert library.sync() == {"ok": True, "links": 0}
+    assert link.read_bytes() == b"separate file"
+    assert (mounted.vault / "2026/visible/archive.pdf").read_bytes() != link.read_bytes()
+
+
+def test_vault_rejects_replaced_mount_and_partial_writes(mounted, monkeypatch):
+    from docuhive import vault
+
+    target = mounted.vault / "2026/example/original.pdf"
+    with pytest.raises(ValueError, match="Invalid vault path"):
+        vault.write_bound(mounted.vault / "../outside", b"untrusted")
+    marker = mounted.vault / "_system/VAULT_ID"
+    marker.write_text("other")
+    with pytest.raises(vault.VaultUnavailable):
+        vault.write_bound(target, b"wrong mount")
+    assert not target.exists()
+    marker.write_text("synthetic-vault")
+    vault.write_bound(target, b"original")
+
+    def fail(*args, **kwargs):
+        raise OSError(errno.ENOSPC, "full")
+
+    monkeypatch.setattr(vault.os, "replace", fail)
+    with pytest.raises(vault.VaultUnavailable):
+        vault.write_bound(target, b"new version")
+    assert target.read_bytes() == b"original"
+    assert list(target.parent.iterdir()) == [target]
