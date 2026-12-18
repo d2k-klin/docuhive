@@ -109,3 +109,23 @@ def test_canonical_by_type():
     assert v.canonical("money", "84,20", None) == ("84.20", "EUR")
     assert v.canonical("date", "20.11.2025") == ("2025-11-20", None)
     assert v.canonical("iban", "de89 3704 0044 0532 0130 00") == ("DE89370400440532013000", None)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "Due May 3, 2025 USD 423.90",
+        "23 19.99",
+        "1.2.34",
+        "2025-02-01 €40",
+        "(5.00)",
+        "3.50 EUR + 9.40 EUR",
+    ],
+)
+def test_money_never_combines_numbers(raw):
+    with pytest.raises(v.Invalid):
+        v.parse_money(raw)
+
+
+def test_money_grouped_spaces():
+    assert v.parse_money("1 234,56 EUR")[0] == Decimal("1234.56")

@@ -164,6 +164,16 @@ Limit a question to part of your archive with a **knowledge base**: a named set 
 
 Answers only use documents you are allowed to see.
 
+### Monthly expenses and schedules
+
+Ask “Show my monthly expenses this year” for a local breakdown of dated, stored invoices and receipts. Each row keeps its currency and links to the source documents. Use the filing inbox to review missing dates. Totals can be incomplete, and an invoice alone does not establish payment.
+
+Use the trash icon beside a chat to delete that conversation after confirmation. Documents and saved analyses stay in your archive.
+
+In **Analyses**, choose a saved question and select **Schedule report**. In **Reminders**, select **Schedule reminder** for a personal task. Choose a future start in the displayed time zone. Runs can be once, daily, weekly or monthly. A monthly date falls on the last day of a shorter month and returns to the chosen day when available. After downtime DocuHive catches up once. Cancel a schedule to stop future runs.
+
+A report replaces the latest result for its saved question and uses the same AI and privacy settings as a manual run. Personal reminders appear on the Reminders page when due and go to enabled [notification channels](setup/notifications.md).
+
 ### Voice in Ask
 
 Open **Ask → Voice** (microphone on small screens) using localhost or HTTPS. Choose your spoken language. On browsers with [on-device speech recognition](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API), select **Download language** if prompted. After the pack is ready, select a mode and allow microphone access.

@@ -48,3 +48,15 @@ class Analysis(IntelBase):
         Json
     )  # {markdown, citations, facts_rows, ai_run_id}
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Schedule(IntelBase):
+    __tablename__ = "task_schedules"
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(BigId)
+    analysis_id: Mapped[int | None] = mapped_column(ForeignKey("analyses.id", ondelete="CASCADE"))
+    label: Mapped[str | None] = mapped_column(Text)
+    frequency: Mapped[str] = mapped_column(Text)
+    zone: Mapped[str] = mapped_column(Text)
+    start_local: Mapped[datetime] = mapped_column(DateTime(timezone=False))
+    next_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

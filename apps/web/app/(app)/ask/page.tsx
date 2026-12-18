@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AlertTriangle, Lock, MessageSquarePlus, Mic, Send, Square, Volume2, Wrench } from "lucide-react";
+import { AlertTriangle, Lock, MessageSquarePlus, Mic, Send, Square, Trash2, Volume2, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   api,
@@ -192,6 +192,27 @@ export default function AskPage() {
   }
 
   const [draft, setDraft] = React.useState<Partial<Session>>({});
+  async function removeChat(session: Session) {
+    if (!window.confirm(`Delete “${session.title || "New chat"}” and all its messages? Your documents will stay in the archive.`)) return;
+    setOpening(true);
+    setError(null);
+    try {
+      await api(`/api/chat/sessions/${session.id}`, { method: "DELETE" });
+      if (active?.id === session.id) {
+        voice.cancel();
+        setActive(null);
+        setMessages([]);
+        setDraft({});
+        setInput("");
+      }
+      sessions.reload();
+    } catch (e) {
+      setError(e as ApiError);
+    } finally {
+      setOpening(false);
+    }
+  }
+
   const chosen = active ?? draft;
 
   async function patch(update: Partial<Session>) {
@@ -275,12 +296,16 @@ export default function AskPage() {
           {sessions.loading && !sessions.data ? <Skeleton rows={4} /> : (
             <ul className="space-y-1">
               {sessions.data?.items.map((s) => (
-                <li key={s.id}>
+                <li key={s.id} className="flex items-center">
                   <button disabled={busy || opening} onClick={() => open(s)}
-                    className={cn("flex h-control w-full items-center rounded px-3 text-left text-sm hover:bg-surface-2",
+                    className={cn("flex h-control min-w-0 flex-1 items-center rounded px-3 text-left text-sm hover:bg-surface-2",
                       active?.id === s.id && "bg-surface-2 font-medium")}>
                     <span className="truncate">{s.title || "New chat"}</span>
                   </button>
+                  <Button size="icon" variant="ghost" disabled={locked} onClick={() => removeChat(s)}
+                    aria-label={`Delete chat ${s.title || "New chat"}`} className="text-text-muted hover:text-danger max-md:size-11">
+                    <Trash2 aria-hidden="true" />
+                  </Button>
                 </li>
               ))}
             </ul>

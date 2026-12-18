@@ -1,5 +1,6 @@
 "use client";
 
+import { TaskSchedule } from "@/components/intel/TaskSchedule";
 import * as React from "react";
 import { BarChart3, Play, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -69,6 +70,7 @@ export default function AnalysesPage() {
     if (ok) setRunning((r) => new Set(r).add(a.id));
   }
   async function remove(a: Analysis) {
+    if (!window.confirm(`Delete “${a.name}” and its schedules?`)) return;
     const ok = await api(`/api/analyses/${a.id}`, { method: "DELETE" }).then(() => true).catch((e) => (setError(e), false));
     if (ok) { setSelected(null); list.reload(); }
   }
@@ -130,6 +132,7 @@ export default function AnalysesPage() {
                 <Button variant="ghost" aria-label="Delete analysis" onClick={() => remove(current)}><Trash2 aria-hidden="true" /></Button>
               </div>}>
               <p className="mb-4 max-w-[65ch] text-sm text-text-muted">{current.prompt}</p>
+              <TaskSchedule key={current.id} analysisId={current.id} />
               {running.has(current.id) ? <Skeleton rows={4} /> : current.last_result ? (
                 current.last_result.error ? (
                   <ErrorBox error={new Error("The analysis could not finish. Check Settings → AI, then run it again.")} onRetry={() => run(current)} />

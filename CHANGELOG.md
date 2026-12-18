@@ -4,6 +4,22 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-18
+
+### Added
+
+- Ask and saved analyses can summarize monthly invoice and receipt totals by currency with links to the source documents.
+- Schedule saved reports and personal reminders once, daily, weekly or monthly. Existing installations start with no schedules.
+- A trash button in Ask removes a conversation after confirmation.
+
+### Fixed
+
+- Money validation rejects inputs containing dates or multiple amounts. Totals pair receipts with matching invoices by issuer, reference, currency and amount.
+
+### Upgrade
+
+- Apply the Intel migration `0011_task_schedules` and restart the API, web app and workers. Existing documents, confirmed amounts and settings are unchanged.
+
 ## [0.16.0] - 2026-12-18
 
 ### Added

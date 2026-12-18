@@ -233,3 +233,11 @@ Plan: [archive tools](../shared/archive-tools.md). Core revision `0003_archive_t
 - The shared missing-field filter covers documents, saved views and search. Tests cover permissions, corrected dates, source intersections and optional tags. No schema migration is required.
 - The production Ask build recognized a generated question through a Chrome on-device speech pack, sent one text message, rendered the synthetic response with its citation and completed local speech synthesis. The test supplied an audio track and muted output. Physical microphone and speaker performance remain unverified.
 - Passed 622 offline Python tests and 10 web unit tests. The standard UI command passed 12 checks and 30 capture checks, with 132 account-dependent cases skipped. Another 18 targeted runs on an isolated fixture covered Voice, Filing inbox and Year in review at three widths and two themes, including accessibility checks.
+
+## Monthly reports and schedules (0.17)
+
+Verified the archive query, owner-scoped chat deletion and scheduling controls with synthetic data.
+The offline suite passed 634 Python and 10 web tests. Five PostgreSQL integration tests passed,
+including dispatch after downtime and schedule removal with an analysis. The browser test passed
+at 375, 768 and 1280 pixels in light and dark themes. Type and lint checks passed.
+No live notification channel was used in these tests.

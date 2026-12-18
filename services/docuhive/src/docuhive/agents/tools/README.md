@@ -6,6 +6,7 @@
 
 | Path | What it is |
 | --- | --- |
+| [`expenses.py`](expenses.py) | Scoped monthly reports with source links by currency |
 | [`__init__.py`](__init__.py) | Tools for the Ask agent |
 | [`invoices.py`](invoices.py) | Local dated invoice lookup over scoped documents and recorded totals |
 | [`facts.py`](facts.py) | query_facts: numbers come from SQL, never from the model |

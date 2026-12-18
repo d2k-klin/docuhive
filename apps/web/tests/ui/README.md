@@ -6,6 +6,7 @@
 
 | Path | What it is |
 | --- | --- |
+| [`schedules.spec.ts`](schedules.spec.ts) | Chat deletion and report and reminder scheduling |
 | [`archive-tools.spec.ts`](archive-tools.spec.ts) | Saved view create, pin and delete, plus the custom fields and duplicates pages, with responsive and accessibility checks |
 | [`auth-flow.spec.ts`](auth-flow.spec.ts) | Sign-in and sign-out flow |
 | [`dashboard.spec.ts`](dashboard.spec.ts) | Activity chart, recent files, setup, retry, keyboard navigation and search |

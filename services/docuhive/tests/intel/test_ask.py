@@ -407,3 +407,104 @@ def test_mixed_route_uses_local_invoice_lookup_without_exposing_restricted_histo
     history = [{"role": "assistant", "content": answer["text"]}]
     follow = run(ask(OWNER, history, "What is it about?"))[-1]
     assert follow["local"] and not cloud.calls
+
+
+def test_monthly_report_pairs_only_visible_matching_references(core, fake):
+    def add(kind, code="A-432", who="Shop", amount="27.35", cur="EUR", day=date(2025, 2, 1)):
+        return core.docs.add(
+            f"Invoice number {code}\nPaid",
+            document_type=kind,
+            correspondent=who,
+            document_date=day,
+            facts={"amount_total": money(amount, cur)},
+        )
+
+    invoice = add("invoice")
+    receipt = add("receipt")
+    others = [
+        add("receipt", "A-433"),
+        add("receipt", who="Other"),
+        add("receipt", cur="CHF"),
+        add("receipt", amount="29.00"),
+    ]
+    add("contract")
+    add("receipt", day=None)
+    done = run(ask(OWNER, [], "Show my expenses per month starting January 1st 2025"))[-1]
+    assert done["local"] and not done["uncited"]
+    assert {c["document_id"] for c in done["citations"]} == {invoice, *others}
+    assert "111.05" in done["text"] and "CHF | 27.35" in done["text"]
+    assert "1 receipt" in done["text"]
+    scope = SearchFilters(document_ids=[invoice, receipt])
+    assert query_facts(OWNER, scope, "amount_total", "list")["row_count"] == 2
+    assert (
+        query_facts(OWNER, scope, "amount_total", exclude_ids={invoice})["rows"][0]["document_id"]
+        == receipt
+    )
+
+
+def test_monthly_report_range():
+    from docuhive.agents.tools.expenses import monthly_range
+
+    today = date(2025, 9, 20)
+    assert monthly_range("my expesnses surmised per month from January 1st", today) == (
+        date(2025, 1, 1),
+        today,
+    )
+    assert monthly_range("monthly expenses from March", today) is None
+    assert monthly_range("monthly expenses for Acme", today) is None
+
+
+def test_delete_chat_owner_only(core, client):
+    sid = client.post("/api/chat/sessions", json={"title": "Delete me"}).json()["id"]
+    url = f"/api/chat/sessions/{sid}"
+    client.app.dependency_overrides[auth.current_user] = lambda: OTHER
+    assert client.delete(url).status_code == 404
+    client.app.dependency_overrides[auth.current_user] = lambda: OWNER
+    assert client.delete(url).is_success
+    assert client.get(url).status_code == 404
+
+
+def test_schedules(core, client, monkeypatch):
+    from datetime import UTC, datetime
+
+    from docuhive import jobs, reminders
+    from docuhive.chat.jobs import dispatch
+
+    def enqueue(*args, in_session, **kwargs):
+        assert in_session is not None
+        return core.jobs.enqueue(*args, **kwargs)
+
+    monkeypatch.setattr(jobs, "enqueue", enqueue)
+    url = "/api/chat/schedules"
+    aid = client.post("/api/analyses", json={"name": "Test", "prompt": "Monthly expenses"}).json()[
+        "id"
+    ]
+    start = {"zone": "Europe/Berlin", "start_local": "2032-01-31T09:00"}
+    for bad in [
+        {},
+        {"label": " "},
+        {"label": "x", "analysis_id": aid},
+        {"label": "x", "zone": "invalid"},
+        {"label": "x", "start_local": "2001-01-01T10:00"},
+    ]:
+        assert client.post(url, json=start | bad).status_code == 422
+    report = client.post(url, json=start | {"analysis_id": aid, "frequency": "monthly"}).json()
+    assert client.post(url, json=start | {"label": "Renew"}).is_success
+    client.app.dependency_overrides[auth.current_user] = lambda: OTHER
+    assert client.post(url, json=start | {"analysis_id": aid}).status_code == 404
+    assert client.get(url).json()["items"] == []
+    path = f"{url}/{report['id']}"
+    assert client.delete(path).status_code == 404
+    client.app.dependency_overrides[auth.current_user] = lambda: OWNER
+    dispatch(datetime(2032, 1, 31, 7, 59, tzinfo=UTC))
+    assert not core.jobs.all
+    dispatch(datetime(2032, 1, 31, 8, tzinfo=UTC))
+    dispatch(datetime(2032, 1, 31, 8, tzinfo=UTC))
+    assert sorted(core.jobs.kinds()) == ["analyses.run", "schedules.notify"]
+    assert reminders.upcoming(OWNER)[0]["label"] == "Renew" and reminders.upcoming(OTHER) == []
+    items = client.get(url).json()["items"]
+    assert len(items) == 1 and items[0]["next_at"].startswith("2032-02-29T08:00")
+    dispatch(datetime(2032, 3, 14, tzinfo=UTC))
+    assert client.get(url).json()["items"][0]["next_at"].startswith("2032-03-31T07:00")
+    assert client.delete(path).is_success
+    assert not client.get(url).json()["items"]

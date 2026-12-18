@@ -92,9 +92,20 @@ def parse_money(
     cur = cur or currency_of(raw) or default_currency
     if not re.fullmatch(r"[A-Z]{3}", cur):
         raise Invalid(f"currency {cur!r} is not ISO 4217")
-    num = re.sub(r"[^\d.,\-]", "", raw)
-    if not re.search(r"\d", num):
-        raise Invalid(f"no amount in {raw!r}")
+    # Never concatenate dates, references or multiple amounts into a single price.
+    match = re.fullmatch(
+        r"[^\d\-−(.,]*(\d+(?:[.,]\d+)*|"
+        r"\d{1,3}(?:[ '\u2019\u00a0\u202f]\d{3})+(?:[.,]\d{1,2})?)[^\d\-−)]*",
+        raw,
+    )
+    if not match:
+        raise Invalid("expected one positive amount")
+    num = re.sub(r"[ '\u2019\u00a0\u202f]", "", match[1])
+    if not re.fullmatch(
+        r"(?:\d+(?:[.,]\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)",
+        num,
+    ):
+        raise Invalid("invalid currency grouping")
     if "," in num and "." in num:  # the right-most separator is the decimal one
         dec = "," if num.rfind(",") > num.rfind(".") else "."
         num = num.replace("." if dec == "," else ",", "").replace(",", ".")

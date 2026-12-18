@@ -142,3 +142,36 @@ def test_budget_spend_month_on_postgres(pg):
     )
     assert budgets.spent("cloud") == 0.5
     assert budgets.spent("cloud", datetime(2020, 1, 15, tzinfo=UTC)) == 0
+
+
+def test_scheduled_dispatch_is_transactional(pg):
+    from docuhive.chat.jobs import dispatch
+    from docuhive.chat.models import Analysis, Schedule
+    from docuhive.chat.schedules import ScheduleIn
+    from docuhive.reminders.models import Reminder
+    from sqlalchemy import select
+
+    start = datetime(2035, 1, 4, 12)
+    with db.session() as s:
+        report = Analysis(user_id=OWNER.id, name="Monthly", prompt="Monthly expenses")
+        s.add(report)
+        s.flush()
+        s.add(ScheduleIn(start_local=start, zone="UTC", label="Review").create(OWNER.id))
+        s.add(
+            ScheduleIn(
+                start_local=start, zone="UTC", analysis_id=report.id, frequency="weekly"
+            ).create(OWNER.id)
+        )
+    for _ in range(2):
+        dispatch(datetime(2035, 2, 1, 14, tzinfo=UTC))
+    with db.session() as s:
+        assert s.scalars(select(Reminder)).one().label == "Review"
+        assert s.scalars(select(Schedule)).one().next_at == datetime(2035, 2, 8, 12, tzinfo=UTC)
+        assert sorted(
+            s.scalars(
+                text("SELECT kind FROM jobs WHERE kind IN ('analyses.run','schedules.notify')")
+            )
+        ) == ["analyses.run", "schedules.notify"]
+        s.delete(s.scalars(select(Analysis)).one())
+    with db.session() as s:
+        assert s.scalar(select(Schedule)) is None

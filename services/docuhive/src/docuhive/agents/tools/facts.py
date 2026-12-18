@@ -3,12 +3,13 @@
 Money is grouped by currency and never summed across currencies.
 """
 
+import re
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from docuhive import auth, db
 from docuhive.ai import coretables
@@ -38,6 +39,24 @@ def _num(value: object, fact_type: str) -> Decimal | None:
     return d.quantize(Decimal("0.01")) if fact_type == "money" else d.normalize()
 
 
+def invoice_reference(saved: str | None, heading: str | None) -> str | None:
+    """Use a saved reference first, or one explicit, unambiguous invoice label."""
+    values = (
+        [saved.strip()]
+        if saved
+        else re.findall(
+            r"(?im)^[ \t]*(?:vat\s+)?invoice[ \t]*(?:number|no\.?|#)[ \t]*:?[ \t]*"
+            r"([a-z0-9][a-z0-9/_-]{3,})[ \t]*\r?$",
+            heading or "",
+        )
+    )
+    refs = {v.casefold() for v in values}
+    if len(refs) != 1:
+        return None
+    ref = refs.pop()
+    return ref if len(ref) >= 4 and re.search(r"\d", ref) else None
+
+
 def query_facts(
     user: CurrentUser,
     scope: SearchFilters | None,
@@ -50,6 +69,7 @@ def query_facts(
     date_from: date | None = None,
     date_to: date | None = None,
     group_by: GroupBy = None,
+    expenses: bool = False,
     exclude_ids: set[str] | None = None,
 ) -> dict:
     f, d = coretables.table("doc_facts"), coretables.table("documents")
@@ -84,25 +104,56 @@ def query_facts(
         )  # session scope AND tool arguments
         .order_by(d.c.document_date, d.c.id)
     )
+    pair = field == "amount_total" and agg not in ("list", "count")
+    if expenses:
+        q = q.where(
+            d.c.document_type.in_(("invoice", "receipt")),
+            d.c.document_date.is_not(None),
+            f.c.type == "money",
+            f.c.value_num > 0,
+            func.length(f.c.currency) == 3,
+        )
+    if pair:
+        ref = f.alias("ref")
+        q = q.outerjoin(ref, (ref.c.document_id == d.c.id) & (ref.c.field == "invoice_number"))
+        q = q.add_columns(
+            d.c.document_type,
+            d.c.correspondent_id,
+            ref.c.value_text.label("invoice_number"),
+            func.substr(d.c.content, 1, 2000).label("heading"),
+        )
     with db.session() as s:
         rows = [
             {
-                "document_id": r[0],
-                "title": r[1],
-                "date": r[2],
-                "category": r[3],
-                "correspondent": r[4],
-                "type": r[5],
-                "value": r[6],
-                "num": _num(r[7], r[5]),
-                "currency": r[8],
+                "document_id": r["id"],
+                "title": r["title"],
+                "date": r["document_date"],
+                "category": r["category"],
+                "correspondent": r["name"],
+                "type": r["type"],
+                "value": r["value_text"],
+                "num": _num(r["value_num"], r["type"]),
+                "currency": r["currency"],
+                "kind": r["document_type"] if pair else None,
+                "key": (r["correspondent_id"], reference, r["currency"], r["value_num"])
+                if pair
+                and r["correspondent_id"]
+                and r["currency"]
+                and r["value_num"]
+                and (reference := invoice_reference(r["invoice_number"], r["heading"]))
+                else None,
             }
-            for r in s.execute(q)
+            for r in s.execute(q).mappings()
         ]
     excluded = 0
     if exclude_ids:
         excluded = sum(r["document_id"] in exclude_ids for r in rows)
         rows = [r for r in rows if r["document_id"] not in exclude_ids]
+    # Pair only within the visible result after all scope and privacy exclusions.
+    invoices = {r["key"] for r in rows if r["kind"] == "invoice" and r["key"]}
+    before = len(rows)
+    rows = [r for r in rows if not (r["kind"] == "receipt" and r["key"] in invoices)]
+    duplicates = before - len(rows)
     buckets: dict[tuple[str | None, str | None], list[dict]] = defaultdict(list)
     for r in rows:
         buckets[(_group(group_by, r), r["currency"])].append(r)
@@ -146,6 +197,8 @@ def query_facts(
         if a["group"] is None and agg not in ("count", "list")
     )
     summary = f"{len(rows)} rows" + (f", {totals}" if totals else "")
+    if duplicates:
+        summary += f", {duplicates} matching receipts already counted as invoices"
     if excluded:
         summary += f", {excluded} restricted documents not included"
     return {
@@ -156,5 +209,6 @@ def query_facts(
         "row_count": len(rows),
         "truncated": len(rows) > MAX_ROWS,
         "excluded_restricted": excluded,
+        "paired_receipts": duplicates,
         "summary": summary,
     }

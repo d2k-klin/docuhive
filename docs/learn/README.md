@@ -6,6 +6,7 @@
 
 | Path | What it is |
 | --- | --- |
+| [`07-numbers-without-hallucination.md`](07-numbers-without-hallucination.md) | Evidence for monthly expense reports · 3 min |
 | [`02-structured-output.md`](02-structured-output.md) | Enabled and custom categories, structured validation and preserved privacy · 4 min |
 | [`05-privacy-routing.md`](05-privacy-routing.md) | Privacy routing |
 | [`09-hybrid-search.md`](09-hybrid-search.md) | Word and meaning matches, rank fusion and saved scopes · 5 min |
