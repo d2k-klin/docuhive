@@ -13,16 +13,35 @@
 
 ## Install the app
 
-- **Android** — Download the APK and its `.sha256` file from the [0.11.0 release](https://github.com/d2k-klin/docuhive/releases/tag/v0.11.0), or use a signed build from `apps/mobile/build/`. Verify the digest with `shasum -a 256 -c DocuHive-0.11.0-11001.apk.sha256` in the download directory and transfer the APK over USB. Open the APK in Files. If asked, allow installation from Files just for this install, then turn the permission off. Keep Play Protect enabled. Updates need the same signing key.
+- **Android** — Download the APK and its `.sha256` file from the [1.0.1 release](https://github.com/d2k-klin/docuhive/releases/tag/v1.0.1), or use a signed build from `apps/mobile/build/`. Verify the digest with `shasum -a 256 -c DocuHive-1.0.1-1000003.apk.sha256` in the download directory and transfer the APK over USB. Open the APK in Files. If asked, allow installation from Files just for this install, then turn the permission off. Keep Play Protect enabled. Updates need the same signing key.
 - **iPhone** — This release supplies source and [build instructions](ios/README.md). The builder registers your device and exports a signed IPA using [Apple ad hoc distribution](https://developer.apple.com/help/account/provisioning-profiles/create-an-ad-hoc-provisioning-profile/). Install the file on the registered device over USB with Apple Configurator or Xcode. Rebuild before provisioning expires. A simulator build cannot be installed on a phone.
 
-The Android release signing certificate has SHA-256 fingerprint `ef4fb1b22505d2df72f7baca723f3ff024b4958db76cb29923beedc864678967`. Check it with Android SDK Build Tools using `apksigner verify --print-certs DocuHive-0.11.0-11001.apk`.
+The Android release signing certificate has SHA-256 fingerprint `ef4fb1b22505d2df72f7baca723f3ff024b4958db76cb29923beedc864678967`. Check it with Android SDK Build Tools using `apksigner verify --print-certs DocuHive-1.0.1-1000003.apk`.
 
 See the platform folders for builder instructions. The iPhone simulator build has been tested. Signed iPhone export and real-device validation are pending.
 
 ## Prepare the server
 
-Version 0.11.0 (build 11001) requires DocuHive 0.11.0 or a compatible server with both [mobile routes](../../docs/shared/contracts.md#native-capture-receipts). Follow the [operations guide](../../docs/setup/operations.md) for a backup, matching API and worker images, database upgrades and health checks. Use a persistent, protected `DOCUHIVE_SECRET_KEY` of at least 32 random bytes. Preserve the existing key on upgrades. The apps keep drafts if the server is too old or cannot issue a receipt.
+Version 1.0.1 (build 1000003) requires DocuHive 0.11.0 or a compatible server with both [mobile routes](../../docs/shared/contracts.md#native-capture-receipts). Follow the [operations guide](../../docs/setup/operations.md) for a backup, matching API and worker images, database upgrades and health checks. Use a persistent, protected `DOCUHIVE_SECRET_KEY` of at least 32 random bytes. Preserve the existing key on upgrades. The apps keep drafts if the server is too old or cannot issue a receipt.
+
+## Choose the HTTPS listener
+
+The standard web and mobile LAN setup below uses port 443. For a dedicated
+mobile listener, build **1000003** also accepts a profile explicitly specifying
+port 8443. Use the [host-only Caddy instructions](../../deploy/lan/README.md)
+and keep the existing browser address. Export the public root from that
+listener on the host. For example, with Caddy's `XDG_DATA_HOME` set in the shell,
+
+```sh
+mkdir -p tmp/mobile
+make mobile-qr ADDRESS=192.168.1.20 HTTPS_PORT=8443 \
+  CERT="$XDG_DATA_HOME/caddy/pki/authorities/local/root.crt" \
+  QR=tmp/mobile/mobile-only.png > tmp/mobile/docuhive-lan.json
+```
+
+Continue with step 3 below. Check the port as well as the IP and fingerprint.
+Build 11001 always uses 443. Upgrade to the signed 1.0.1 APK for a listener on
+8443. Verify that file with its own matching checksum and the same signer.
 
 ## Pair on your own network
 
@@ -36,7 +55,7 @@ docker compose --env-file .env.production -f deploy/compose.yml -f deploy/compos
 make mobile-qr ADDRESS=192.168.1.20 CERT=tmp/mobile/root.crt QR=tmp/mobile/pair.png > tmp/mobile/docuhive-lan.json
 ```
 
-3. Display the new PNG on the trusted host and choose **Scan pairing QR**. Use a new PNG filename for each export. For file pairing, transfer only `docuhive-lan.json` over USB and choose **Pair with DocuHive**. The JSON-only command is `make mobile-pair ADDRESS=192.168.1.20 CERT=tmp/mobile/root.crt > tmp/mobile/docuhive-lan.json`. Both formats contain only the private address and public root. Keep the token separate.
+3. Display the new PNG on the trusted host and choose **Scan pairing QR**. Use a new PNG filename for each export. For file pairing, transfer only `docuhive-lan.json` over USB and choose **Pair with DocuHive**. The JSON-only command is `make mobile-pair ADDRESS=192.168.1.20 CERT=tmp/mobile/root.crt > tmp/mobile/docuhive-lan.json`. Both formats contain only the private address, optional HTTPS port and public root. Keep the token separate.
 4. In DocuHive’s **API tokens**, issue a separate token for this phone with **Upload documents** alone. Compare the entire fingerprint and IP against the trusted host before entering the token. Stop on any mismatch. The app checks token format. The server enforces the scopes. Saving the connection does not test the credentials.
 5. Scan a test page and confirm the token prefix and destination before upload. Grant local network access when prompted. Verify the resulting document in DocuHive before clearing the local draft. If a phone goes missing, revoke its token immediately. Forgetting the connection only removes the phone’s stored credentials.
 
@@ -54,7 +73,7 @@ Choose **Enable biometric app lock** to require device authentication when retur
 
 - One draft holds up to 20 images or one PDF, up to 50 MiB total, subject to the server’s lower limit. Images become JPEGs with a maximum 2400-pixel long edge. PDFs keep their bytes, including any embedded metadata. Choose files already on the device. System photo and file providers may otherwise fetch originals from their own cloud services.
 - Uploads use `POST /api/upload/mobile` for one private document and `POST /api/upload/mobile/status` to check its receipt. The upload-only token cannot browse the archive.
-- Only a numeric RFC 1918 destination on the phone’s directly connected Wi-Fi subnet is accepted. HTTPS uses port 443, the imported authority and the server IP identity. No redirects, cellular fallback, remote hostnames, background retries, advertising or analytics. Check Wi-Fi, local network permission and the certificate if a send fails. Use the paired network only. A different subnet or replacement root requires fresh pairing.
+- Only a numeric RFC 1918 destination on the phone’s directly connected Wi-Fi subnet is accepted. HTTPS uses the paired port (443 by default, or 8443), the imported authority and the server IP identity. No redirects, cellular fallback, remote hostnames, background retries, advertising or analytics. Check Wi-Fi, local network permission and the certificate if a send fails. Use the paired network only. A different subnet or replacement root requires fresh pairing.
 - Transfers are local. Server-side processing follows the server’s configuration. Select local-only AI there if document content must also stay local after intake. Use a device passcode and keep the OS updated. Drafts remain in private app storage excluded from normal backups. Uninstalling or losing the phone may lose them.
 
 ## Extending

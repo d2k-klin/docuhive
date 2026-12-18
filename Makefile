@@ -194,7 +194,7 @@ mobile-simulator:
 	bash apps/mobile/ios/build.sh simulator
 
 mobile-pair:
-	@python3 apps/mobile/pair.py "$(ADDRESS)" "$(CERT)"
+	@python3 apps/mobile/pair.py "$(ADDRESS)" "$(CERT)" --port "$(or $(HTTPS_PORT),443)"
 
 mobile-qr:
-	@$(UV) run python apps/mobile/pair.py "$(ADDRESS)" "$(CERT)" --qr "$(QR)"
+	@$(UV) run python apps/mobile/pair.py "$(ADDRESS)" "$(CERT)" --port "$(or $(HTTPS_PORT),443)" --qr "$(QR)"

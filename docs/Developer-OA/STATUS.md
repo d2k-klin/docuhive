@@ -198,6 +198,14 @@ Plan: [archive tools](../shared/archive-tools.md). Core revision `0003_archive_t
 - Native build 11001 passed Java and Swift policy tests. The signed Android APK verified with the expected version and checksum. The iPhone Release simulator build succeeded. The host has no valid Apple signing identity, so the iPhone client is distributed as source. Phone and NAS acceptance remain open.
 - Refreshed the 90-second tour with synthetic documents, the quieter instrumental, release wording and 39 English subtitle cues. Decoding verified 2,700 frames at 30 fps, stereo audio and a selectable subtitle track.
 
+## Mobile prototype build 11002 and local deployment (2026-12-12)
+
+- Both native apps now support explicit HTTPS 8443 profiles while retaining the default 443 pairing and queue binding. The dedicated host listener restricts requests to the configured private interface, source subnet, two mobile paths and POST with a bearer header. It leaves the browser on loopback. The pairing QR contains no token.
+- The release APK installed and launched on the Android 17 emulator with the previous signer. SwiftUI history initially displayed an empty list for four saved entries. Capturing the current entries when presenting the sheet fixed the simulator case. Android views were rendered by a separate network-disabled preview package. The iPhone simulator used the release app and test-triggered sheets with synthetic data. Device SDK type checks passed.
+- A web build exhausted the shared Docker VM's memory. After cancelling it, moved the deployment to a dedicated VM. Both the original API and the other service affected by memory pressure recovered. Rehearsed the core and intelligence migrations in isolation. Verified storage and exact duplicates for a synthetic JPEG and PDF using the 0.11.0 stack over the actual host TLS listener, including invalid proof and revoked token rejection.
+- Stopped the old deployment, verified the final private backup, restored it into the new deployment and compared document states, user, job, token and note counts. Verified all stored original checksums. Confirmed production authentication, live route restrictions and service health. The previous installation remains stopped for recovery. No test uploads were left in the live archive.
+- Physical phone pairing, camera quality, biometrics, real Wi-Fi transitions and iPhone installation remain pending. No valid signing identity was available. Login startup is configured but a reboot has not been tested.
+
 ## Year in review (2026-12-16)
 
 - Added a visibility-filtered annual archive report and a local presentation editor. Milestones require confirmation. The exported slides contain no source links or unselected suggestions.
@@ -263,3 +271,17 @@ tests passed in an export of the committed native sources.
 The release workflow waits for checks on the actual main commit before publishing.
 See the [manual checks register](../Developer-QA/manual-checks.md) for all eleven
 outstanding checks. Browser simulations do not establish device or hardware acceptance.
+
+## Mobile capture 1.0.1 (build 1000003)
+
+The Java and Swift policy suites passed, including legacy profile handling and
+explicit port selection. The Android package passed signature verification with
+the published certificate. The Release build launched on an iPhone simulator.
+A separate test build opened history with all four synthetic entries visible.
+Hardware checks and signed iPhone distribution remain pending.
+
+The proxy test used a temporary authority, a loopback listener and a synthetic
+upstream. Both mobile POST routes succeeded. Four requests with an unsupported
+method, missing authorization or unrelated paths returned 404. The upstream
+received no browser cookies or CSRF header. The client received no Set-Cookie.
+The backend suite passed 803 tests with 90.09% coverage on the isolated stack.

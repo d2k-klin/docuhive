@@ -30,7 +30,7 @@ final class Upload {
     }
 
     static String binding(Pairing server) throws Exception {
-        byte[] key = (server.address+"|"+server.fingerprint()+"|"+server.token)
+        byte[] key = (server.authority+"|"+server.fingerprint()+"|"+server.token)
                 .getBytes(StandardCharsets.UTF_8);
         return Draft.hex(MessageDigest.getInstance("SHA-256").digest(key));
     }
@@ -52,7 +52,7 @@ final class Upload {
                 throw new IOException();
             boolean pdf = files.get(0).getName().endsWith(".pdf");
             if (pdf && files.size() != 1) throw new IOException();
-            URL url = new URL("https://" + server.address
+            URL url = new URL("https://" + server.authority
                     + "/api/upload/mobile" + (receipt == null ? "" : "/status"));
             // Bind the connection to this Network, even if the default changes mid-upload.
             connection = (HttpsURLConnection) wifi.openConnection(url, java.net.Proxy.NO_PROXY);

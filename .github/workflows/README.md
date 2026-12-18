@@ -6,7 +6,7 @@
 
 | Path | What it is |
 | --- | --- |
-| [`ci.yml`](ci.yml) | Lint, types, tests, build, licence and secret checks; integration on main or labelled PRs |
+| [`ci.yml`](ci.yml) | Lint, types, Android policy tests, backend and web tests, build, licence and secret checks; integration on main or labelled PRs |
 | [`ocr-image.yml`](ocr-image.yml) | Builds the worker image and runs real OCR in it (`make ocr-smoke`), on main and on PRs that touch the image, dependencies or ingest code |
 | [`nightly.yml`](nightly.yml) | The full QA run: system, browser, performance and audit checks (manual only; schedule disabled) |
 | [`system.yml`](system.yml) | QA smoke test against the full stack on every push to main. Manual runs exercise the full browser suite, provider and bundle checks with an isolated stack per viewport width. |

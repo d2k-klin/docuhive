@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 version=$(awk -F '"' '/^version = /{print $2; exit}' ../../../pyproject.toml)
 code=$(echo "$version" | awk -F. '{ print $1*1000000 + $2*1000 + $3 }')
-code=$((code + 1))
+code=$((code + 2))
 out="$PWD/../build"
 settings=(-project DocuHive.xcodeproj -scheme DocuHive -configuration Release
     -derivedDataPath "$out/DerivedData" MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$code")

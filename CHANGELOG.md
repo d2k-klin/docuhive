@@ -4,6 +4,18 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-18
+
+### Added
+
+- Android and iPhone capture can pair with a dedicated upload-only HTTPS listener on port 8443. Existing profiles keep using port 443. Queued uploads stay bound to the paired address, port, certificate and token.
+- [Mobile setup and downloads](apps/mobile/README.md) cover Android build 1000003 and iPhone source builds. Physical phone checks and signed iPhone distribution remain pending.
+
+### Fixed
+
+- Opening iPhone draft history now displays the saved entries from that request.
+- Pairing rejects unsupported ports instead of silently choosing another destination.
+
 ## [1.0.0] - 2026-12-18
 
 ### Changed

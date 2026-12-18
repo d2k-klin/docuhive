@@ -522,7 +522,7 @@ wheels = [
 
 [[package]]
 name = "docuhive"
-version = "1.0.0"
+version = "1.0.1"
 source = { editable = "services/docuhive" }
 dependencies = [
     { name = "alembic" },
@@ -609,7 +609,7 @@ requires-dist = [
 
 [[package]]
 name = "docuhive-workspace"
-version = "1.0.0"
+version = "1.0.1"
 source = { virtual = "." }
 dependencies = [
     { name = "docuhive" },

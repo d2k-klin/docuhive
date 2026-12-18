@@ -584,6 +584,11 @@ The configured upload limit applies to the aggregate file bytes, including chunk
 
 ### Native capture receipts
 
+The native pairing JSON carries a numeric private IPv4 `address`, base64 DER
+public CA `root` and an optional integer `port` of 443 (default) or 8443.
+The exact HTTPS authority, root fingerprint and token bind queued files to a
+destination. There is no port probing, redirection or fallback.
+
 `POST /api/upload/mobile` accepts only an upload-only bearer token, up to 20 JPEGs
 in page order or one PDF, up to 50 MiB or the server limit. Multipart `files` and
 optional JSON text field `metadata` (title, category ID, tags) stay out of URLs.

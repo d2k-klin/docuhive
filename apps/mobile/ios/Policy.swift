@@ -11,7 +11,7 @@ enum CaptureError: LocalizedError {
         case .connection: "This draft belongs to another connection. Reconnect or explicitly requeue."
         case .details: "Check the title, enabled category ID and tags."
         case .receipt: "Check the server version or request a new receipt."
-        case .address: "Use the pairing file from your server with its private IPv4 address."
+        case .address: "Use a private IPv4 address and HTTPS port 443 or 8443 in the pairing file."
         case .trust: "Couldn’t verify DocuHive. Check the server’s address and certificate."
         case .file: "Choose a readable local image or PDF. Check available storage."
         case .token: "Check the upload token in DocuHive and pair again."
@@ -27,11 +27,15 @@ enum CaptureError: LocalizedError {
 struct Profile: Codable, Sendable {
     let address: String
     let root: Data
+    var port: UInt16? = nil
+    var authority: String { port == 8443 ? address + ":8443" : address }
+    var httpsPort: NWEndpoint.Port { port == 8443 ? 8443 : .https }
 
     var fingerprint: String { SHA256.hash(data: root).map { String(format: "%02x", $0) }.joined() }
 
     func target() throws -> IPv4Address {
-        guard let ip = IPv4Address(address),
+        guard port == nil || port == 443 || port == 8443,
+              let ip = IPv4Address(address),
               ip.rawValue.map({ String($0) }).joined(separator: ".") == address else {
             throw CaptureError.address
         }
@@ -78,11 +82,22 @@ struct Profile: Codable, Sendable {
     }
 }
 
+// An absent port is a legacy profile. Never silently route an invalid port to 443.
+extension Profile {
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        address = try fields.decode(String.self, forKey: .address)
+        root = try fields.decode(Data.self, forKey: .root)
+        port = fields.contains(.port) ? try fields.decode(UInt16.self, forKey: .port) : nil
+        _ = try target()
+    }
+}
+
 struct Pairing: Codable, Sendable {
     let profile: Profile
     let token: String
     var binding: String {
-        Receipt.digest(Data((profile.address+"|"+profile.fingerprint+"|"+token).utf8))
+        Receipt.digest(Data((profile.authority+"|"+profile.fingerprint+"|"+token).utf8))
     }
     var prefix: String { String(token.dropFirst(3).prefix(8)) }
 
