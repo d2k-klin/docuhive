@@ -4,6 +4,17 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-18
+
+### Changed
+
+- Sources keeps the history date picker available for connected mailboxes. Choose a single day, a custom period, a calendar preset or the months before the earliest completed import.
+- The form shows the saved size limit and warns about overlapping dates. Email activity explains more skipped messages.
+
+### Fixed
+
+- IMAP history stops at the selected end date. Live sync still includes the current partial day.
+
 ## [0.17.0] - 2026-12-18
 
 ### Added

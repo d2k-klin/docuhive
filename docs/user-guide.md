@@ -76,6 +76,8 @@ If you run DocuHive on a laptop, new files wait on its local disk while the vaul
 
 To import only email attachments smaller than 5 MB, open **Sources → Mailboxes → Attachment filter**, enter **5** and choose **Save filter**. The limit applies to each file in new mail and history imports. See [email filters](setup/mail-accounts.md#5-connect-and-choose-what-to-import) for details.
 
+For older mail, open **Sources → Import existing attachments**. Choose a start and end date or use **Before earliest import**. Check the dates and choose **Import attachments**. You can repeat this whenever you need another period.
+
 Three outcomes need you:
 
 - **A file you already have** is recognised by its content and not stored twice. **Already in your archive** links to the existing document.

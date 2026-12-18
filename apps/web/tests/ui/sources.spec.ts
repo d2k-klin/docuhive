@@ -326,3 +326,70 @@ test("set and clear the mailbox attachment filter", async ({
   await expect(summary).toContainText("Server limit");
   expect(limit).toBeNull();
 });
+
+test("repeat history import with an exact one-day range on a connected mailbox", async ({
+  page,
+}) => {
+  const submitted: unknown[] = [];
+  await page.route("**/api/sources/**", async (route) => {
+    const req = route.request();
+    if (req.method() === "POST") {
+      expect(req.url()).toContain("/accounts/7/backfills");
+      submitted.push(req.postDataJSON());
+      return route.fulfill({ json: { id: 3 } });
+    }
+    const items = req.url().includes("/accounts")
+      ? [{ ...account, attachment_under_mb: 5 }]
+      : req.url().endsWith("/backfills")
+        ? [
+            {
+              id: 2,
+              account_id: 7,
+              date_from: "2024-06-15",
+              date_to: "2024-11-30",
+              status: "done",
+              scanned: 40,
+              candidates: 1,
+              imported: 1,
+              errors: 0,
+              duplicates: 0,
+            },
+          ]
+        : [];
+    return route.fulfill({ json: { items, connection, triage_local: true } });
+  });
+  await page.goto("/sources");
+  const from = page.getByLabel("From", { exact: true });
+  const to = page.getByLabel("To", { exact: true });
+  await expect(from).toBeVisible();
+  await expect(
+    page.getByText(/Only attachments smaller than 5 MB qualify/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Before earliest import" }).click();
+  await expect(from).toHaveValue("2024-01-01");
+  await expect(to).toHaveValue("2024-06-14");
+  await from.fill("2024-09-01");
+  const submit = page.getByRole("button", {
+    name: "Import attachments",
+    exact: true,
+  });
+  await expect(submit).toBeDisabled();
+  await to.fill("2024-09-01");
+  await expect(page.getByText(/overlaps a previous import/)).toBeVisible();
+  await page.getByRole("button", { name: "Last year", exact: true }).click();
+  await expect(to).toHaveValue(/-12-31$/);
+  await from.fill("2024-02-29");
+  await to.fill("2024-02-29");
+  expect(submitted).toHaveLength(0);
+  await submit.click();
+  await expect(page.getByText(/History import started/)).toBeVisible();
+  expect(submitted).toEqual([
+    { date_from: "2024-02-29", date_to: "2024-02-29" },
+  ]);
+  await expect(from).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    ),
+  ).toBe(false);
+});

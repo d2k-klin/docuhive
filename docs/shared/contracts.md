@@ -672,3 +672,9 @@ The default worker processes due schedules every minute and coalesces missed run
 Monthly expense answers use scoped query_facts sums by document date and currency.
 Matching issuer, invoice reference, currency and amount can pair a receipt with its invoice.
 Document counts, lists and original records are unchanged.
+
+## Mail history dates (0.17.1)
+
+History imports use inclusive date_from and date_to. The job converts the end to exclusive
+midnight once. IMAP rounds a partial final day up, preserving an exact midnight boundary.
+Historical imports leave the account sync cursor and attachment limit in place.

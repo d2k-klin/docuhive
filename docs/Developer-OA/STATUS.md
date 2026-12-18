@@ -241,3 +241,9 @@ The offline suite passed 634 Python and 10 web tests. Five PostgreSQL integratio
 including dispatch after downtime and schedule removal with an analysis. The browser test passed
 at 375, 768 and 1280 pixels in light and dark themes. Type and lint checks passed.
 No live notification channel was used in these tests.
+
+## Mail date controls (0.17.1)
+
+Verified custom dates on an existing connection, same-day imports, overlap notice and calendar
+presets in the synthetic mailbox. All 36 Sources browser checks passed across three sizes and
+two themes. The 34 mail tests passed, including the IMAP midnight and partial-day boundaries.

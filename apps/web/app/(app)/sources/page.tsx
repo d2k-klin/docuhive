@@ -21,7 +21,7 @@ import {
   useApi,
 } from "@/components/intel/common";
 import { AttachmentLimit, validLimit, ConnectMailbox, type Connection, type Oauth } from "@/components/intel/ConnectMailbox";
-import { controlSm } from "@/lib/ui/control";
+import { control, controlSm } from "@/lib/ui/control";
 
 type Account = { id: number; attachment_under_mb: number | null; provider: "gmail" | "graph" | "imap"; address: string; display_name: string | null; status: string; last_sync_at: string | null };
 type Msg = { id: number; received_at: string; email_from: string | null; subject: string | null; status: string; reason: string | null; triage_confidence: number | null; attachments: { filename: string; status: string; document_id: string | null }[] };
@@ -37,25 +37,47 @@ const STATUS_TEXT: Record<string, string> = {
   imported: "Imported", partial: "Partly imported", triage_rejected: "Not a document",
   prefiltered_out: "Skipped by rules", new: "Waiting", running: "Running", done: "Done", cancelled: "Cancelled",
 };
-const PRESETS = [
-  { label: "Last 30 days", days: 30 },
-  { label: "Last year", years: 1 },
-  { label: "Last 3 years", years: 3 },
-  { label: "Since 2015", since: "2015-01-01" },
-];
+const SKIP_REASONS: Record<string, string> = {
+  "prefilter:attachment_size": "One or more attachments reached the size limit.",
+  "prefilter:no_attachment": "No eligible file. Inline artwork, previews, small images and unsupported file types are skipped.",
+  "prefilter:newsletter": "Newsletter without an eligible attachment.",
+};
+type DateRange = { account: number; from: string; to: string };
+
+function localDay(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 function daysAgo(days: number) {
   const d = new Date();
   d.setDate(d.getDate() - days);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return localDay(d);
 }
 
-function isoDaysAgo(years: number) {
-  const d = new Date();
-  d.setFullYear(d.getFullYear() - years);
-  return d.toISOString().slice(0, 10);
+function recent(account: number) {
+  return { account, from: daysAgo(29), to: daysAgo(0) };
 }
 
+function earlier(first: string) {
+  const end = new Date(first + "T12:00:00");
+  end.setDate(end.getDate() - 1);
+  return { from: `${end.getFullYear()}-01-01`, to: localDay(end) };
+}
+
+function datePresets(first?: string) {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  return [
+    ...(first ? [{ label: "Before earliest import", ...earlier(first) }] : []),
+    { label: "Last 30 days", from: daysAgo(29), to: daysAgo(0) },
+    { label: "Previous month", from: localDay(new Date(year, month - 1, 1)), to: localDay(new Date(year, month, 0)) },
+    { label: "This year", from: `${year}-01-01`, to: daysAgo(0) },
+    { label: "Last year", from: `${year - 1}-01-01`, to: `${year - 1}-12-31` },
+    { label: "Last 3 years", from: `${year - 3}-01-01`, to: `${year - 1}-12-31` },
+    { label: "Since 2015", from: "2015-01-01", to: daysAgo(0) },
+  ];
+}
 
 function MailboxFilter({ account, onSaved }: { account: Account; onSaved: () => void }) {
   const saved = account.attachment_under_mb?.toString() ?? "";
@@ -99,7 +121,7 @@ function MailboxFilter({ account, onSaved }: { account: Account; onSaved: () => 
   );
 }
 
-function BackfillCard({ b, onChange, onError }: { b: Backfill; onChange: () => void; onError: (error: ApiError) => void }) {
+function BackfillCard({ b, address, onChange, onError }: { b: Backfill; address?: string; onChange: () => void; onError: (error: ApiError) => void }) {
   const act = (action: string) => api(`/api/sources/backfills/${b.id}/${action}`, { method: "POST" }).then(onChange).catch(onError);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-border p-3">
@@ -108,6 +130,7 @@ function BackfillCard({ b, onChange, onError }: { b: Backfill; onChange: () => v
           {formatDate(b.date_from)} – {formatDate(b.date_to)}
           {b.status === "done" && checking(b) ? <Badge tone="info">Finishing checks</Badge> : <Badge tone={STATUS_TONE[b.status]}>{STATUS_TEXT[b.status] ?? b.status}</Badge>}
         </div>
+        {address && <p className="break-all text-sm text-text-muted">{address}</p>}
         <MailProgress b={b} />
       </div>
       <div className="flex gap-2">
@@ -127,9 +150,17 @@ function SourcesPage() {
   const log = useApi<{ items: Msg[] }>(`/api/sources/messages?limit=50${status ? `&status=${status}` : ""}`);
   const [connect, setConnect] = React.useState(params.get("connect"));
   const connectedId = Number(params.get("connected"));
-  const [range, setRange] = React.useState<{ account: number; from: string; to: string } | null>(
-    Number.isSafeInteger(connectedId) && connectedId > 0 ? { account: connectedId, from: daysAgo(30), to: daysAgo(0) } : null,
+  const [selection, setRange] = React.useState<DateRange | null | undefined>(
+    Number.isSafeInteger(connectedId) && connectedId > 0 ? recent(connectedId) : undefined,
   );
+  const available = accounts.data?.items.filter((a) => ["active", "paused"].includes(a.status)) ?? [];
+  const range = selection === undefined && available.length ? recent(available[0].id) : selection;
+  const mailbox = available.find((a) => a.id === range?.account);
+  const completed = backfills.data?.items.filter((b) => b.account_id === mailbox?.id && b.status === "done") ?? [];
+  const first = completed.map((b) => b.date_from).sort()[0];
+  const overlaps = range && completed.some((b) => b.date_from <= range.to && b.date_to >= range.from);
+  const inProgress = backfills.data?.items.some((b) => b.account_id === mailbox?.id &&
+    (b.status === "running" || b.status === "paused" || checking(b)));
   const [notice, setNotice] = React.useState(params.get("connected") ? "Mailbox connected. New attachments will be checked automatically. Choose a range below to import older documents." : "");
   const [importing, setImporting] = React.useState(false);
   const [error, setError] = React.useState<ApiError | null>(null);
@@ -168,7 +199,7 @@ function SourcesPage() {
           </ul>
           {accounts.error ? <ErrorBox error={accounts.error} onRetry={accounts.reload} /> : accounts.loading && !accounts.data ? <Skeleton rows={3} /> : <ConnectMailbox initial={connect || "choose"} oauth={accounts.data?.oauth} connection={accounts.data?.connection} onDone={(account) => {
             setConnect(null); accounts.reload();
-            setRange({ account: account.id, from: daysAgo(30), to: daysAgo(0) });
+            setRange(recent(account.id));
             setNotice(`${account.address} connected. New attachments will be checked automatically. Choose a range below to import older documents.`);
           }} />}
           <p className="mt-4 text-xs text-text-muted">Checks for new mail every {accounts.data?.connection?.sync_every_min ?? 15} minutes. Existing documents are skipped automatically.</p>
@@ -189,7 +220,7 @@ function SourcesPage() {
                       </div>
                       <p className="text-xs text-text-muted">{PROVIDER[a.provider]} · {a.address} · last check {a.last_sync_at ? formatDate(a.last_sync_at) : "queued"}</p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {a.status === "needs_reauth" ? (
                         <Button size="sm" asChild><a href={`/api/sources/oauth/${a.provider === "gmail" ? "google" : "microsoft"}/start`}>Reconnect</a></Button>
                       ) : (
@@ -198,8 +229,12 @@ function SourcesPage() {
                           <Button size="sm" variant="secondary" onClick={() => call(api(`/api/sources/accounts/${a.id}`, { method: "PATCH", json: { paused: a.status !== "paused" } }), accounts.reload)}>
                             {a.status === "paused" ? "Resume" : "Pause"}
                           </Button>
-                          <Button size="sm" variant="secondary" onClick={() => setRange({ account: a.id, from: daysAgo(30), to: daysAgo(0) })}>
-                            <History aria-hidden="true" /> Import history
+                          <Button size="sm" variant="secondary" disabled={importing || !["active", "paused"].includes(a.status)}
+                            onClick={() => {
+                              if (range?.account !== a.id) setRange(recent(a.id));
+                              requestAnimationFrame(() => document.getElementById("mail-history")?.scrollIntoView({ block: "center" }));
+                            }}>
+                            <History aria-hidden="true" /> Import older email
                           </Button>
                         </>
                       )}
@@ -212,40 +247,56 @@ function SourcesPage() {
                 ))}
               </ul>
             )}
-          {range && (
-            <form className="mt-4 space-y-3 rounded border border-border p-3" onSubmit={(e) => {
+        </Card>
+        <div className="min-w-0 space-y-4">
+          {range && mailbox && (
+            <Card title="Import existing attachments">
+            <form id="mail-history" className="space-y-3" onSubmit={(e) => {
               e.preventDefault();
-              if (importing) return;
+              if (importing || inProgress) return;
               setImporting(true);
               setError(null);
               call(api(`/api/sources/accounts/${range.account}/backfills`, { method: "POST", json: { date_from: range.from, date_to: range.to } }),
-                () => { setRange(null); backfills.reload(); setNotice("History import started. You can leave this page; documents will appear in your archive as they are processed."); }).finally(() => setImporting(false));
+                () => { setRange(range); backfills.reload(); setNotice("History import started. You can leave this page and check progress under History imports."); }).finally(() => setImporting(false));
             }}>
-              <h3 className="font-semibold">Import existing attachments</h3>
-              <p className="text-sm text-text-muted">Choose how far back to look in {accounts.data?.items.find((a) => a.id === range.account)?.address || "your connected mailbox"}. Only document attachments are imported.</p>
-              <div className="flex flex-wrap gap-2">
-                {PRESETS.map((p) => (
-                  <Button key={p.label} type="button" size="sm" variant="secondary"
-                    onClick={() => setRange({ ...range, from: p.days ? daysAgo(p.days) : p.since ?? isoDaysAgo(p.years!) })}>{p.label}</Button>
-                ))}
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="From"><Input required type="date" max={range.to} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></Field>
-                <Field label="To"><Input required type="date" min={range.from} max={daysAgo(0)} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></Field>
-              </div>
-              <p className="text-xs text-text-muted">Runs in the background and can be paused. Documents already archived are skipped.</p>
-              <div className="flex justify-end gap-2">
+              {available.length > 1 ? (
+                <Field label="Mailbox">
+                  <select className={control} disabled={importing} value={mailbox.id} onChange={(e) => setRange(recent(Number(e.target.value)))}>
+                    {available.map((a) => <option key={a.id} value={a.id}>{a.address}</option>)}
+                  </select>
+                </Field>
+              ) : <p className="break-all text-sm text-text-muted">{mailbox.address}</p>}
+              <p className="text-sm">Choose the dates emails arrived. Both dates are included. {mailbox.attachment_under_mb ? `Only attachments smaller than ${mailbox.attachment_under_mb} MB qualify.` : "Your attachment rules apply."}</p>
+              <fieldset disabled={importing} className="min-w-0 space-y-3">
+                <legend className="sr-only">Choose dates</legend>
+                <div className="flex flex-wrap gap-2">
+                  {datePresets(first).map(({ label, from, to }) => (
+                    <Button key={label} type="button" size="sm" variant="secondary" className="max-md:!h-control-lg"
+                      aria-pressed={range.from === from && range.to === to}
+                      onClick={() => setRange({ ...range, from, to })}>{label}</Button>
+                  ))}
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="From"><Input required type="date" max={daysAgo(0)} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /></Field>
+                  <Field label="To"><Input required type="date" max={daysAgo(0)} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></Field>
+                </div>
+              </fieldset>
+              {range.from && range.to && range.from > range.to ? <p role="alert" className="text-sm text-danger">Choose an end date on or after the start date.</p> :
+                <p className="text-sm text-text-muted">{overlaps && "This overlaps a previous import. "}Previously checked messages are skipped. Automatic sync stays unchanged.</p>}
+              {inProgress && <p className="text-sm">Finish or cancel the current import below before starting another.</p>}
+              <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="secondary" disabled={importing} onClick={() => setRange(null)}>Skip for now</Button>
-                <Button type="submit" disabled={importing}>{importing ? "Starting import…" : "Import attachments"}</Button>
+                <Button type="submit" disabled={importing || inProgress || !range.from || !range.to || range.from > range.to}>{importing ? "Starting import…" : "Import attachments"}</Button>
               </div>
             </form>
+            </Card>
           )}
-        </Card>
         <Card title="History imports">
           {backfills.loading && !backfills.data ? <Skeleton rows={2} /> : backfills.error ? <ErrorBox error={backfills.error} onRetry={backfills.reload} /> : backfills.data?.items.length ? (
-            <div className="space-y-2">{backfills.data.items.map((b) => <BackfillCard key={b.id} b={b} onChange={backfills.reload} onError={setError} />)}</div>
-          ) : <p className="text-sm text-text-muted">None yet. Use “Import history” on a mailbox to bring in older documents.</p>}
+            <div className="space-y-2">{backfills.data.items.map((b) => <BackfillCard key={b.id} b={b} address={accounts.data?.items.find((a) => a.id === b.account_id)?.address} onChange={backfills.reload} onError={setError} />)}</div>
+          ) : <p className="text-sm text-text-muted">None yet. Use “Import older email” on a mailbox to bring in older documents.</p>}
         </Card>
+        </div>
       </div>
 
       <Card title="Email activity" className="mt-4" actions={
@@ -266,7 +317,7 @@ function SourcesPage() {
                     </span>
                   </summary>
                   <div className="mt-2 space-y-2 pl-4 text-sm">
-                    {m.reason && <p className="text-text-muted">Why: {m.reason === "prefilter:attachment_size" ? "One or more attachments reached the size limit." : m.reason.replace(/^prefilter:/, "rule: ")}</p>}
+                    {m.reason && <p className="text-text-muted">Why: {SKIP_REASONS[m.reason] ?? m.reason.replace(/^prefilter:/, "rule: ")}</p>}
                     {m.attachments.map((a, i) => (
                       <p key={i}>{a.document_id ? <Link className="hover:underline" href={`/documents/${a.document_id}`}>{a.filename}</Link> : a.filename} · {a.status}</p>
                     ))}

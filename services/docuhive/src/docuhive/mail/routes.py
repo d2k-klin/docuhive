@@ -284,8 +284,8 @@ def _bf_out(b: Backfill) -> dict:
 
 @router.post("/accounts/{account_id}/backfills")
 def create_backfill(account_id: int, body: BackfillIn, user: User) -> dict:
-    if body.date_from > body.date_to:
-        fail(400, "invalid_range", "The start date must be before the end date")
+    if body.date_from > body.date_to or body.date_to == date.max:
+        fail(400, "invalid_range", "Choose a valid end date on or after the start date.")
     with db.session() as s:
         _own(s, account_id, user)
         b = Backfill(

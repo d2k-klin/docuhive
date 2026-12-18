@@ -4,7 +4,7 @@ import email
 import email.policy
 import imaplib
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from email.message import EmailMessage
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -111,14 +111,16 @@ class Imap:
             return [], None
         folder = self.folders[fi]
         validity = self._select(folder)
-        # IMAP dates are whole days: BEFORE is exclusive, so add a day to include `until`.
+        # The job already passes exclusive midnight for history imports. Only a
+        # partial final day (ongoing sync) needs rounding up for IMAP BEFORE.
+        before = until if until.time() == time.min else until + timedelta(days=1)
         _, data = self.conn().uid(
             "SEARCH",
             None,
             "SINCE",
             _imap_date(since),
             "BEFORE",
-            _imap_date(until + timedelta(days=1)),
+            _imap_date(before),
         )
         uids = data[0].split() if data and data[0] else []
         page = uids[offset : offset + page_size]
