@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DocuHive",
-    "version": "0.14.1"
+    "version": "0.15.0"
   },
   "paths": {
     "/api/system/health": {
@@ -5079,6 +5079,28 @@
         }
       }
     },
+    "/api/documents/activity": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Archive Activity",
+        "description": "Expose counts, never payloads, notes, filenames or the worker's error text.",
+        "operationId": "archive_activity_api_documents_activity_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveActivity"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/documents/overview": {
       "get": {
         "tags": [
@@ -8076,6 +8098,64 @@
           "skipped_manual"
         ],
         "title": "ApplyResult"
+      },
+      "ArchiveActivity": {
+        "properties": {
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/WorkStage"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "stored": {
+            "type": "integer",
+            "title": "Stored"
+          },
+          "covered": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covered"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stages",
+          "stored",
+          "covered",
+          "target",
+          "verified_at"
+        ],
+        "title": "ArchiveActivity"
       },
       "ArchiveOverview": {
         "properties": {
@@ -13305,6 +13385,44 @@
           "documents"
         ],
         "title": "VocabularyItem"
+      },
+      "WorkStage": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "finished": {
+            "type": "integer",
+            "title": "Finished"
+          },
+          "running": {
+            "type": "integer",
+            "title": "Running"
+          },
+          "queued": {
+            "type": "integer",
+            "title": "Queued"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "finished",
+          "running",
+          "queued",
+          "waiting",
+          "failed"
+        ],
+        "title": "WorkStage"
       },
       "YearReview": {
         "properties": {

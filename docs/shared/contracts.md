@@ -532,6 +532,13 @@ requires both document ID and original SHA-256. Missing evidence is unknown.
 A clear invoice heading on a receipt is also discoverable in Invoices and dated Ask
 lookups. This does not reclassify the document. An invoice total is not an unpaid balance.
 
+`GET /api/documents/activity` reports visible document task counts for intake,
+classification, extraction and indexing, including unfinished work and tasks finished
+in the last day. Backup coverage uses the verified inventory for visible stored documents.
+`GET /api/sources/backfills` includes the owner's provider and message task counts.
+Candidate counts are the messages discovered so far, never an estimate of the full mailbox.
+Neither response includes job payloads or raw worker errors.
+
 **Conventions** (both tracks):
 - JSON bodies with `snake_case`. ISO-8601 dates. Document ids are ULID strings; other ids are integers.
 - Errors: HTTP status + `{"error": {"code": "not_found", "message": "…", "details": {}}}`.

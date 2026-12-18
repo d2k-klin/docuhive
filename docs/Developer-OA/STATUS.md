@@ -222,3 +222,8 @@ Plan: [archive tools](../shared/archive-tools.md). Core revision `0003_archive_t
 
 - The invoice collection also identifies numbered invoice headings on receipts. It exposes the existing type and leaves confirmed fields untouched.
 - Verified a cited amount through the streaming chat API with a synthetic receipt, a private document and a deleted document. Scoped and ambiguous lookups are covered separately.
+
+## Live progress and repository overview (2026-12-18)
+
+- Added scoped task counts and verified coverage to the dashboard. Sources distinguishes a finished scan from pending message checks. No schema change.
+- Verified counts for private files, failed and deferred tasks, scoped import IDs and checksum coverage. Passed six focused browser checks in the development and production builds, including progress-bar accessibility and phone-width overflow. The full UI command passed 12 standard checks and 30 capture checks, with 120 account-dependent cases skipped. The README uses production screenshots with synthetic data.

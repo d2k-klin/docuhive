@@ -1,18 +1,24 @@
 # `assets/screenshots`
 
 **Overview.** Real DocuHive screenshots for the
-[main README](../../README.md), captured on 2026-11-04 in the isolated QA stack.
+[main README](../../README.md), captured using isolated test accounts.
 All accounts, model responses and usage figures are synthetic.
 
 ## What's here
 
 | Path | What it is |
 | --- | --- |
+| [dashboard-light.png](dashboard-light.png) · [dark](dashboard-dark.png) | Live progress and the archive overview in the production web build, 2026-12-18 |
 | [ask-light.png](ask-light.png) | Initial Ask screen at 1280 × 900, light theme |
 | [ask-dark.png](ask-dark.png) | The same Ask screen in dark theme |
 | [ai-settings-dark.png](ai-settings-dark.png) | AI provider, routing and privacy settings in dark theme |
 
-The PNGs are unchanged Playwright captures (1280 × 900) of the QA production build,
+Dashboard images come from the live progress test in
+[dashboard.spec.ts](../../apps/web/tests/ui/dashboard.spec.ts) against the production
+build, with a synthetic login and fixture responses. Run the test at 1280 × 900 in
+both themes and review the resulting `activity.png` files before committing.
+
+The Ask and settings PNGs are unchanged Playwright captures (1280 × 900) from 2026-11-04,
 taken after the Inter font fix (QA-009). The user `alice` is the seeded synthetic
 administrator; the `qa` provider is a scripted local HTTP service. These images show
 the interface, not acceptance of the full document workflow.

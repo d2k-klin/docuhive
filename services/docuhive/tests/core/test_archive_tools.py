@@ -743,3 +743,59 @@ def test_invoice_collection_keeps_receipt_type_when_heading_disagrees(tools):
             doc.content = "Rechnung\nGesamt" if i == "heading" else "See invoice for details"
     items = tools.get("/api/documents/organized", params={"kind": "invoices"}).json()["items"]
     assert [(i["id"], i["document_type"]) for i in items] == [("heading", "receipt")]
+
+
+def test_activity_counts_only_visible_work_and_verified_originals(tools):
+    from docuhive.jobs import backfill_counts
+
+    add("mine")
+    add("private", owner=2)
+    now = datetime.now(UTC)
+    with db.session() as s:
+        for doc, state, delay in [
+            ("mine", "running", 0),
+            ("private", "running", 0),
+            ("mine", "pending", -1),
+            ("mine", "pending", 1),
+            ("mine", "dead", -2),
+            ("mine", "done", -2),
+            ("mine", "done", -48),
+        ]:
+            at = now + timedelta(hours=delay)
+            s.add(
+                Job(
+                    kind="ai.extract",
+                    payload={"document_id": doc},
+                    status=state,
+                    run_after=at,
+                    finished_at=at if state in ("dead", "done") else None,
+                    note="secret",
+                )
+            )
+        for bid in (1, 1, 2, None):
+            s.add(Job(kind="mail.process", payload={"backfill_id": bid}, status="pending"))
+        s.flush()
+        assert backfill_counts(s, [1]) == {1: {"pending": 2}}
+    path = "/api/documents/activity"
+    data = tools.get(path).json()
+    assert data["stored"] == 1 and data["covered"] is None
+    assert data["stages"] == [
+        dict(kind="ai.extract", finished=1, running=1, queued=1, waiting=1, failed=1)
+    ]
+    assert "secret" not in str(data)
+    folder = tools.vault / "_system"
+    (folder / "VAULT_ID").write_text("vault")
+    (folder / "backup-inventory.json").write_text(
+        json.dumps(
+            {
+                "vault_id": "vault",
+                "target": "NAS",
+                "verified_at": now.isoformat(),
+                "originals": {
+                    d: hashlib.sha256(("original bytes " + d).encode()).hexdigest()
+                    for d in ("mine", "private")
+                },
+            }
+        )
+    )
+    assert tools.get(path).json()["covered"] == 1

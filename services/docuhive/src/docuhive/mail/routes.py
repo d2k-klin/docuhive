@@ -307,14 +307,22 @@ def create_backfill(account_id: int, body: BackfillIn, user: User) -> dict:
 def list_backfills(user: User, account_id: int | None = None) -> dict:
     with db.session() as s:
         q = (
-            select(Backfill)
+            select(Backfill, MailAccount.provider)
             .join(MailAccount, MailAccount.id == Backfill.account_id)
             .where(MailAccount.owner_id == user.id)
             .order_by(Backfill.id.desc())
         )
         if account_id:
             q = q.where(Backfill.account_id == account_id)
-        return {"items": [_bf_out(b) for b in s.scalars(q)], "next_cursor": None}
+        rows = s.execute(q).all()
+        counts = jobs.backfill_counts(s, [b.id for b, _ in rows])
+        return {
+            "items": [
+                _bf_out(b) | {"provider": provider, "work": counts.get(b.id, {})}
+                for b, provider in rows
+            ],
+            "next_cursor": None,
+        }
 
 
 @router.post("/backfills/{backfill_id}/{action}")

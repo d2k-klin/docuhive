@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { checking, MailProgress, type Backfill } from "@/components/core/live-progress";
 import { History, Mail, Pause, Play, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,6 @@ import { AttachmentLimit, validLimit, ConnectMailbox, type Connection, type Oaut
 import { controlSm } from "@/lib/ui/control";
 
 type Account = { id: number; attachment_under_mb: number | null; provider: "gmail" | "graph" | "imap"; address: string; display_name: string | null; status: string; last_sync_at: string | null };
-type Backfill = { id: number; account_id: number; date_from: string; date_to: string; status: string; scanned: number; candidates: number; imported: number; duplicates: number; errors: number; last_error: string | null };
 type Msg = { id: number; received_at: string; email_from: string | null; subject: string | null; status: string; reason: string | null; triage_confidence: number | null; attachments: { filename: string; status: string; document_id: string | null }[] };
 
 const PROVIDER = { gmail: "Gmail", graph: "Outlook", imap: "IMAP" };
@@ -103,16 +103,12 @@ function BackfillCard({ b, onChange, onError }: { b: Backfill; onChange: () => v
   const act = (action: string) => api(`/api/sources/backfills/${b.id}/${action}`, { method: "POST" }).then(onChange).catch(onError);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-border p-3">
-      <div>
-        <div className="flex items-center gap-2 font-medium">
+      <div className="min-w-0 flex-1 basis-64 space-y-3">
+        <div className="flex flex-wrap items-center gap-2 font-medium">
           {formatDate(b.date_from)} – {formatDate(b.date_to)}
-          <Badge tone={STATUS_TONE[b.status]}>{STATUS_TEXT[b.status] ?? b.status}</Badge>
+          {b.status === "done" && checking(b) ? <Badge tone="info">Finishing checks</Badge> : <Badge tone={STATUS_TONE[b.status]}>{STATUS_TEXT[b.status] ?? b.status}</Badge>}
         </div>
-        <p className="tabular text-xs text-text-muted">
-          {b.scanned} scanned · {b.imported} imported · {b.duplicates} already archived · {b.errors} failed
-          {b.last_error === "budget" && " · paused: AI budget used up this month"}
-          {b.last_error === "needs_reauth" && " · paused: reconnect the mailbox"}
-        </p>
+        <MailProgress b={b} />
       </div>
       <div className="flex gap-2">
         {b.status === "running" && <Button size="sm" variant="secondary" onClick={() => act("pause")}><Pause aria-hidden="true" /> Pause</Button>}
@@ -137,7 +133,7 @@ function SourcesPage() {
   const [notice, setNotice] = React.useState(params.get("connected") ? "Mailbox connected. New attachments will be checked automatically. Choose a range below to import older documents." : "");
   const [importing, setImporting] = React.useState(false);
   const [error, setError] = React.useState<ApiError | null>(null);
-  const running = backfills.data?.items.some((b) => b.status === "running");
+  const running = backfills.data?.items.some((b) => b.status === "running" || checking(b));
   const watching = accounts.data?.items.some((a) => a.status === "active");
   const showConnect = connect !== null || (!accounts.loading && !accounts.error && accounts.data?.items.length === 0);
 
