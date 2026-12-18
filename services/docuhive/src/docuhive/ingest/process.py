@@ -7,10 +7,7 @@ change commits together with the event it implies, so a crash never separates th
 
 import json
 import shutil
-import threading
 import uuid
-from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -36,7 +33,6 @@ from .thumbs import thumbnail
 
 MAX_ATTEMPTS = 3
 VAULT_RETRY = timedelta(minutes=2)
-HEARTBEAT_S = 60
 
 
 @dataclass
@@ -46,27 +42,6 @@ class Built:
     combined: Path | None  # the pages as one PDF before OCR, for several photos
     content: str
     pages: int
-
-
-@contextmanager
-def keepalive(ctx: Any) -> Iterator[None]:
-    """Renew the job's lease while a long step runs, so no other worker takes it over."""
-    stop = threading.Event()
-
-    def beat() -> None:
-        while not stop.wait(HEARTBEAT_S):
-            try:
-                ctx.heartbeat()
-            except Exception:  # a missed beat only shortens the lease
-                pass
-
-    thread = threading.Thread(target=beat, daemon=True)
-    thread.start()
-    try:
-        yield
-    finally:
-        stop.set()
-        thread.join(timeout=5)
 
 
 def build(work: Path, files: list[Path]) -> Built:
@@ -80,14 +55,17 @@ def build(work: Path, files: list[Path]) -> Built:
     if len(pdfs) > 1:
         combined = isolated(combine, pdfs, work / "combined.pdf", timeout_s=60)
     archive = work / "archive.pdf"
-    isolated(ocr, combined or pdfs[0], archive, get_settings().ocr_languages, timeout_s=1800)
+    languages = get_settings().ocr_languages
+    pdfa = isolated(ocr, combined or pdfs[0], archive, languages, timeout_s=1800)
     thumb = work / "thumb.webp"
     isolated(thumbnail, archive, thumb, timeout_s=60)
     return Built(
         archive=archive,
         thumb=thumb,
         combined=combined,
-        content=isolated(extract_text, archive, timeout_s=60),
+        content=isolated(
+            extract_text, archive, None if pdfa else languages, timeout_s=60 if pdfa else 1800
+        ),
         pages=isolated(page_count, archive, timeout_s=30),
     )
 
@@ -202,7 +180,7 @@ def process(payload: dict, ctx: Any) -> None:
         return
     _status(doc_id, "processing")
     try:
-        with keepalive(ctx):
+        with jobs.keepalive(ctx):
             built = build(work, files)
             vault.require()
             linked = (saved_request(work).get("hints") or {}).get("linked_file")

@@ -221,3 +221,36 @@ def test_ai_disabled(core, prompt, monkeypatch):
     monkeypatch.setattr(settings.get_ai_settings(), "enabled", False)
     with pytest.raises(base.AIDisabled):
         base.run_structured("classify", "p", {"name": "x"}, Out)
+
+
+def test_local_triage_queues_before_deadline_and_cancels_stream(monkeypatch):
+    import asyncio
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    entered = threading.Event()
+    cancelled = threading.Event()
+
+    from docuhive.ai.fake import FakeModel
+
+    class Model(FakeModel):
+        async def structured_output(self, output, messages, **kwargs):
+            if messages[0]["content"][0]["text"] == "slow":
+                entered.set()
+                try:
+                    await asyncio.sleep(10)
+                finally:
+                    cancelled.set()
+            assert cancelled.is_set()
+            yield {"output": output(title="ok", n=1)}
+
+    monkeypatch.setattr(router, "structured_model", lambda *_: Model())
+    monkeypatch.setattr(router, "single_flight", lambda route: True)
+    route = Route("local", "m", True)
+    with ThreadPoolExecutor(2) as pool:
+        first = pool.submit(base._invoke, route, "slow", Out, 0.2, task="triage")
+        assert entered.wait(5)
+        second = pool.submit(base._invoke, route, "fast", Out, 0.1, task="triage")
+        with pytest.raises(TimeoutError):
+            first.result(timeout=3)
+        assert second.result(timeout=3).structured_output.n == 1

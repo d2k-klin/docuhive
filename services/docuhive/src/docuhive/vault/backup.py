@@ -200,3 +200,30 @@ def status() -> BackupStatus:
         return result
     except (OSError, ValueError, TypeError, AttributeError, ValidationError):
         return BackupStatus()
+
+
+class Inventory(BaseModel):
+    vault_id: str
+    target: str = Field(min_length=1, max_length=50)
+    verified_at: datetime
+    originals: dict[str, str]
+
+    def covers(self, doc_id: str, digest: str) -> bool:
+        return bool(digest and self.originals.get(doc_id) == digest)
+
+
+def inventory() -> Inventory | None:
+    """A completed backup alone cannot prove a particular original was included."""
+    system = root() / "_system"
+    try:
+        index = Inventory.model_validate_json((system / "backup-inventory.json").read_bytes())
+        if (
+            index.vault_id
+            and index.vault_id == (system / "VAULT_ID").read_text().strip()
+            and index.verified_at.tzinfo
+            and index.verified_at <= datetime.now(UTC)
+        ):
+            return index
+    except (OSError, ValueError):
+        pass
+    return None

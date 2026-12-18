@@ -1606,6 +1606,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/organized": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Organized Documents */
+        get: operations["organized_documents_api_documents_organized_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/year-in-review": {
         parameters: {
             query?: never;
@@ -2916,6 +2933,23 @@ export interface components {
             /** Path */
             path: string;
         };
+        /** Collection */
+        Collection: {
+            /** Items */
+            items: components["schemas"]["Entry"][];
+            /** Total */
+            total: number;
+            /** Months */
+            months: string[];
+            /** Issuers */
+            issuers: string[];
+            /** Tags */
+            tags: string[];
+            /** Target */
+            target: string | null;
+            /** Verified At */
+            verified_at: string | null;
+        };
         /** Confirmation */
         Confirmation: {
             /** Password */
@@ -3196,6 +3230,10 @@ export interface components {
              * Format: date-time
              */
             added_at: string;
+            /** Backup Target */
+            backup_target?: string | null;
+            /** Backed Up */
+            backed_up?: boolean | null;
         };
         /** DocumentType */
         DocumentType: {
@@ -3262,6 +3300,35 @@ export interface components {
         EnableIn: {
             /** Capabilities */
             capabilities: string[];
+        };
+        /** Entry */
+        Entry: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Issuer */
+            issuer: string | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Upload Date */
+            upload_date: boolean;
+            /** Document Type */
+            document_type: string | null;
+            /** Tags */
+            tags: string[];
+            /** Suggested */
+            suggested: string[];
+            /** Backed Up */
+            backed_up: boolean | null;
+            /**
+             * Excerpt
+             * @default
+             */
+            excerpt: string;
         };
         /** Evidence */
         Evidence: {
@@ -7968,6 +8035,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    organized_documents_api_documents_organized_get: {
+        parameters: {
+            query?: {
+                kind?: "all" | "invoices" | "pdf";
+                group?: "issuer" | "month";
+                storage?: "all" | "local" | "backed_up";
+                month?: string;
+                issuer?: string;
+                tag?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Collection"];
                 };
             };
             /** @description Validation Error */

@@ -54,6 +54,17 @@ def incoming_dir() -> Path:
     return path
 
 
+def valid_attachment(path: Path, mime: str) -> bool:
+    """Check a downloaded attachment with the same isolation as conversion."""
+    from .detect import valid_attachment as check
+    from .safety import isolated
+
+    try:
+        return bool(isolated(check, path, mime, timeout_s=30))
+    except Quarantine:
+        return False
+
+
 def submit(files: list[Path], req: IngestRequest) -> IngestResult:
     if not files or (len(files) > 1 and not req.combine):
         raise UnsupportedType("Multiple files require combine=True")

@@ -1,5 +1,6 @@
 """Pure conversion steps reused by the OCR feasibility spike."""
 
+import shutil
 import warnings
 from html import escape
 from pathlib import Path
@@ -28,7 +29,12 @@ def to_pdf(path: Path, detected: Detected) -> Path:
             with pikepdf.open(path, password="") as pdf:
                 if len(pdf.pages) > MAX_PAGES:
                     raise Quarantine("too_many_pages")
-                pdf.save(output)
+                # Even a lossless re-save changes the byte ranges covered by a signature.
+                form = pdf.Root.get("/AcroForm")
+                if form and int(form.get("/SigFlags", 0)) & 1:
+                    shutil.copyfile(path, output)
+                else:
+                    pdf.save(output)
         except pikepdf.PasswordError as error:
             raise Quarantine("encrypted") from error
     elif detected.kind == "image":

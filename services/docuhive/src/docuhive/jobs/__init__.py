@@ -1,7 +1,9 @@
 """Durable PostgreSQL jobs and public registration contracts."""
 
 import logging
-from collections.abc import Callable
+import threading
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, NoReturn
@@ -12,6 +14,29 @@ from sqlalchemy.orm import Session
 
 from docuhive.db import session
 from docuhive.db.models import Job
+
+HEARTBEAT_S = 60
+
+
+@contextmanager
+def keepalive(ctx: Any) -> Iterator[None]:
+    """Renew the job's lease while a long step runs, so no other worker takes it over."""
+    stop = threading.Event()
+
+    def beat() -> None:
+        while not stop.wait(HEARTBEAT_S):
+            try:
+                ctx.heartbeat()
+            except Exception:  # a missed beat only shortens the lease
+                pass
+
+    thread = threading.Thread(target=beat, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join(timeout=5)
 
 
 class RetryLater(Exception):

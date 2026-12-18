@@ -676,3 +676,53 @@ def test_year_review_signals(text, expected):
     from docuhive.documents.year_review import signal
 
     assert signal(text) == expected
+
+
+def test_organized_views_scope_filters_suggestions_and_verified_files(tools):
+    from docuhive.review.models import ReviewItem
+
+    with db.get_engine().begin() as conn:
+        ReviewItem.__table__.create(conn, checkfirst=True)
+    add("a", sender="Utilities", day=date(2026, 1, 1), tags=["energy"])
+    add("b", day=date(2026, 2, 1))
+    add("private", owner=2, sender="Private", tags=["hidden"])
+    with db.session() as s:
+        s.add(
+            ReviewItem(
+                id=99,
+                document_id="b",
+                kind="field",
+                field="correspondent",
+                suggested={"value": "Bakery"},
+                status="pending",
+            )
+        )
+        s.get(Document, "b").content = "Bread delivery\nJanuary"
+    path = "/api/documents/organized"
+    data = tools.get(path, params={"kind": "invoices"}).json()
+    assert data["issuers"] == ["Bakery", "Utilities"] and data["tags"] == ["energy"]
+    assert data["items"][0]["suggested"] == ["correspondent"]
+    assert data["items"][0]["excerpt"] == "Bread delivery January"
+    assert data["items"][0]["backed_up"] is None
+    target = tools.vault / "_system"
+    (target / "VAULT_ID").write_text("one")
+    evidence = {
+        "vault_id": "one",
+        "target": "WD",
+        "verified_at": datetime.now(UTC).isoformat(),
+        "originals": {"a": hashlib.sha256(b"original bytes a").hexdigest(), "b": "different"},
+    }
+    (target / "backup-inventory.json").write_text(json.dumps(evidence))
+    data = tools.get(
+        path, params={"storage": "backed_up", "tag": "energy", "month": "2026-01"}
+    ).json()
+    assert data["total"] == 1 and data["items"][0]["id"] == "a"
+    data = tools.get(path, params={"storage": "local", "issuer": "Bakery", "kind": "pdf"}).json()
+    assert data["total"] == 1 and data["items"][0]["id"] == "b"
+    with db.session() as s:
+        s.get(Document, "b").manual_fields = ["correspondent"]
+    (target / "VAULT_ID").write_text("different")
+    data = tools.get(path, params={"group": "month", "limit": 1}).json()
+    assert data["total"] == 2 and data["items"][0]["id"] == "b"
+    assert data["target"] is None and data["items"][0]["issuer"] is None
+    assert tools.get(path, params={"month": "2026-99"}).status_code == 422

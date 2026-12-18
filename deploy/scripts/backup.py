@@ -7,6 +7,7 @@ now" request says so.
 """
 
 import fcntl
+import hashlib
 import json
 import os
 import shlex
@@ -307,6 +308,72 @@ def backup(now: datetime | None = None) -> dict:
         mounted(vault, expected)
         atomic_json(status_path, result)
     return result
+
+
+def restored_hashes(folder: Path) -> dict[str, str]:
+    """Hash only originals in the restored vault. Combined uploads use ordered page hashes."""
+
+    def digest(path: Path) -> str:
+        with path.open("rb") as file:
+            return hashlib.file_digest(file, "sha256").hexdigest()
+
+    found = {}
+    for original in folder.glob("[0-9][0-9][0-9][0-9]/*/original.*"):
+        doc = original.parent
+        pages = sorted(
+            (p for p in doc.glob("original-*.*") if p.stem[9:].isdigit()),
+            key=lambda p: int(p.stem[9:]),
+        )
+        if any(f.is_symlink() or not f.is_file() for f in [original, *pages]):
+            continue
+        found[doc.name] = (
+            hashlib.sha256("".join(map(digest, pages)).encode()).hexdigest()
+            if pages
+            else digest(original)
+        )
+    return found
+
+
+def publish_inventory(
+    vault: Path, repo: Path, snapshot: str, label: str, *, verified_at: datetime | None = None
+) -> int:
+    """Host only. Match a checked remote snapshot to this vault before publishing coverage."""
+    marker = vault / "_system" / "VAULT_ID"
+    expected = marker.read_text().strip()
+    if not expected or not vault.is_absolute():
+        raise ValueError("Missing vault identity")
+    with tempfile.TemporaryDirectory() as tmp:
+        command(
+            [
+                "restic",
+                "-r",
+                str(repo),
+                "restore",
+                snapshot,
+                "--target",
+                tmp,
+                "--verify",
+                "--include",
+                str(marker),
+                "--include",
+                f"{vault}/*/*/original*",
+            ],
+            stdout=subprocess.DEVNULL,
+        )
+        restored = Path(tmp) / vault.relative_to("/")
+        mounted(restored, expected)
+        records = restored_hashes(restored)
+    mounted(vault, expected)
+    atomic_json(
+        vault / "_system" / "backup-inventory.json",
+        {
+            "vault_id": expected,
+            "target": label,
+            "verified_at": (verified_at or datetime.now(UTC)).isoformat(),
+            "originals": records,
+        },
+    )
+    return len(records)
 
 
 def main() -> None:

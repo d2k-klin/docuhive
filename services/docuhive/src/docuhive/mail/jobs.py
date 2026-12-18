@@ -220,7 +220,8 @@ def process(payload: dict, ctx: Any) -> None:
             return
         elif pre.decision == "triage":
             try:
-                res = triage(m, selected)
+                with jobs.keepalive(ctx):
+                    res = triage(m, selected)
             except AIDisabled:
                 res = None  # rules only
             except (NoAllowedRoute, InvalidOutput) as e:
@@ -248,11 +249,20 @@ def process(payload: dict, ctx: Any) -> None:
                     r.triage_confidence, r.ai_run_id = out.confidence, res.ai_run_id
         results = [_import(acc, mid, m, ref, conn, a, doc_hint) for a in selected]
         # A raw .eml also contains the attachments. Never bring excluded files back via it.
-        if archive_body and not pre.size_filtered and "too_large" not in results:
+        if (
+            archive_body
+            and not pre.size_filtered
+            and len(selected) == len(m.attachments)
+            and all(r in {"submitted", "duplicate"} for r in results)
+        ):
             results.append(_import(acc, mid, m, ref, conn, None, doc_hint))
         filtered = pre.size_filtered or "too_large" in results
-        if filtered and not {"submitted", "duplicate", "error"}.intersection(results):
-            _finish(mid, "prefiltered_out", "prefilter:attachment_size")
+        if not {"submitted", "duplicate", "error"}.intersection(results):
+            _finish(
+                mid,
+                "prefiltered_out",
+                "prefilter:attachment_size" if filtered else "prefilter:no_attachment",
+            )
             return
         if "submitted" in results:
             conn.mark_imported(ref)
@@ -306,6 +316,9 @@ def _import(
         if row.size > ceiling or (att and not fits(row.size, acc.attachment_under_mb)):
             row.status, row.reason = "skipped", "too_large"
             return "too_large"
+        if att and not ingest.valid_attachment(dest, att.mime or ""):
+            row.status, row.reason = "skipped", "invalid_or_preview"
+            return "skipped"
         row.sha256 = hashlib.sha256(dest.read_bytes()).hexdigest()
         with db.session() as s:
             prior = s.scalar(

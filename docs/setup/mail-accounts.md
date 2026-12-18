@@ -82,3 +82,9 @@ After connecting:
 ## Why this flow
 
 [Paperless-ngx](https://docs.paperless-ngx.com/usage/#incoming-mail) separates mail accounts from import rules, including folder scope and attachment filters. [Docspell](https://docspell.org/docs/webapp/scanmailbox/) separates mailbox setup from scanning. DocuHive uses the same account-and-import distinction, with a provider chooser and an explicit history range. [Papra](https://docs.papra.app/) also offers forwarding to a generated intake address; DocuHive currently connects directly to your mailbox instead.
+
+## Why messages are skipped
+
+**Skipped by rules** includes messages without a qualifying file, newsletters, excluded labels or senders, and attachments outside the configured size limits. Inline and referenced email graphics, common preview names and thumbnails are excluded by default. Downloaded images must have enough detail and size to plausibly contain a document. The importer also checks the detected file type and PDF page content. These checks can miss unusual artwork or exclude a small scan. Upload a genuine file directly if needed.
+
+A mixed message can still contribute its qualifying files. DocuHive skips the raw message when it would include excluded attachments. Existing documents stay in the archive.

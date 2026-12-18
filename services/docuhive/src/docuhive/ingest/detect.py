@@ -120,3 +120,50 @@ def read_text(path: Path) -> str:
         return data.decode("utf-8-sig")
     except UnicodeDecodeError:
         return data.decode("cp1252", errors="replace")
+
+
+def valid_attachment(path: Path, mime: str) -> bool:
+    """Inspect downloaded bytes in an isolated process before creating a document."""
+
+    try:
+        actual = detect(path)
+    except Quarantine:
+        return False
+    if actual.mime != mime.lower():
+        return False
+    if actual.kind == "image":
+        from PIL import Image, ImageStat
+        from pillow_heif import register_heif_opener
+
+        register_heif_opener()
+        try:
+            with Image.open(path) as image:
+                short, long = sorted(image.size)
+                if short < 240 or long < 480 or long > 8 * short or short * long > 50_000_000:
+                    return False
+                image.thumbnail((512, 512))
+                rgba = image.convert("RGBA")
+                canvas = Image.new("L", rgba.size, "white")
+                canvas.paste(rgba.convert("L"), mask=rgba.getchannel("A"))
+                return bool(ImageStat.Stat(canvas).stddev[0] > 2)
+        except (OSError, ValueError, Image.DecompressionBombError):
+            return False
+    if actual.kind == "pdf":
+        import pikepdf
+
+        try:
+            with pikepdf.open(path) as pdf:
+                for page in pdf.pages:
+                    if page.get("/Annots"):
+                        return True
+                    contents = page.get("/Contents")
+                    streams = [contents] if isinstance(contents, pikepdf.Stream) else contents or []
+                    if any(isinstance(s, pikepdf.Stream) and s.get("/Length", 0) for s in streams):
+                        return True
+                return False
+        except pikepdf.PasswordError:
+            # Let the regular encrypted-document quarantine keep the original safe.
+            return True
+        except pikepdf.PdfError:
+            return False
+    return True

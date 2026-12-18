@@ -520,6 +520,15 @@ bytes). IMAP creation and OAuth start accept it before the first sync. Owner-onl
 PATCH accepts a new limit, null to clear, or omission to preserve the saved value.
 New mail and history imports check each attachment strictly below this size, including
 on manual import. The existing server ceiling still applies. No change to prior documents.
+Automatic mail intake excludes embedded images and common preview artwork. Downloaded files
+must match their declared type and pass content checks before submission. A skipped file
+cannot return inside a raw email. Signed originals stay byte-identical in the vault.
+
+`GET /api/documents/organized` returns the signed-in viewer's stored documents grouped
+by issuer or month, with invoice, PDF, month, issuer, tag and backup filters. Unconfirmed
+classification values are labelled suggestions and never overwrite manual fields. The host
+publishes `_system/backup-inventory.json` only after a verified snapshot restore. A match
+requires both document ID and original SHA-256. Missing evidence is unknown.
 
 **Conventions** (both tracks):
 - JSON bodies with `snake_case`. ISO-8601 dates. Document ids are ULID strings; other ids are integers.

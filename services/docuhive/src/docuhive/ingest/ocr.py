@@ -1,10 +1,16 @@
 """OCR policy and limited fallbacks, executed in an isolated process by the spike."""
 
+import shutil
 from pathlib import Path
 from typing import Any
 
 import ocrmypdf
-from ocrmypdf.exceptions import EncryptedPdfError, ExitCode, PriorOcrFoundError
+from ocrmypdf.exceptions import (
+    DigitalSignatureError,
+    EncryptedPdfError,
+    ExitCode,
+    PriorOcrFoundError,
+)
 
 from docuhive.config.settings import get_settings
 
@@ -33,6 +39,10 @@ def ocr(pdf_in: Path, pdf_out: Path, languages: str) -> bool:
                 raise Quarantine(f"ocr_exit:{result}")
             else:
                 return options["output_type"] == "pdfa-2"
+        except DigitalSignatureError:
+            # Keep even the archive byte-identical. Textless pages are read separately.
+            shutil.copyfile(pdf_in, pdf_out)
+            return False
         except EncryptedPdfError as error:
             raise Quarantine("encrypted") from error
         except PriorOcrFoundError:

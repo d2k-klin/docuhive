@@ -147,6 +147,28 @@ def test_ocr_fallback_policy(monkeypatch, tmp_path, first, expected_pdfa):
         assert calls[1]["deskew"] is False
 
 
+def test_signed_archive_preserves_bytes_and_text(tmp_path, monkeypatch):
+    from ocrmypdf.exceptions import DigitalSignatureError
+
+    source = make_pdf(tmp_path / "source.pdf")
+    signed = tmp_path / "signed.pdf"
+    with pikepdf.open(source) as pdf:
+        pdf.Root.AcroForm = pikepdf.Dictionary(SigFlags=3, Fields=pikepdf.Array())
+        pdf.save(signed)
+    original = signed.read_bytes()
+    converted = to_pdf(signed, detect(signed))
+    archive = tmp_path / "archive.pdf"
+
+    def refuse(*args, **kwargs):
+        assert not kwargs.get("invalidate_digital_signatures")
+        raise DigitalSignatureError()
+
+    monkeypatch.setattr("docuhive.ingest.ocr.ocrmypdf.ocr", refuse)
+    assert not ocr(converted, archive, "eng")
+    assert signed.read_bytes() == archive.read_bytes() == original
+    assert extract_text(archive, "eng") == "Synthetic invoice 84.20 EUR"
+
+
 def test_ocr_encryption_is_explicit(monkeypatch, tmp_path):
     def encrypted(*args, **kwargs):
         raise EncryptedPdfError()

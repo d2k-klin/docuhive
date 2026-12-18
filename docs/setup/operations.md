@@ -188,3 +188,9 @@ Apply the core migrations before starting the updated API. Revision `0012_accoun
 For a smoke test, sign in with an existing account, add a note to a synthetic document, find it in search, edit its title and select **Undo**. If using native capture, send a sample and refresh storage status on the phone. Keep its local copy until the receipt says **Stored** and you have opened the correct file in the archive.
 
 A vault rebuild restores document notes from `meta.json`. Account credentials, authenticator state and undo history need the database backup.
+
+## Per-document backup coverage
+
+The Documents view checks the original file against the last verified snapshot. **Local only** means the current original has no match in that inventory. The displayed time is the last verification, even if the backup disk is now offline. **Backup unverified** means the inventory is absent or invalid. Changes to tags or metadata since that snapshot are outside this check.
+
+For a separate backup target, have the host sync job call `deploy/scripts/backup.py`'s `publish_inventory(vault, repo, snapshot, label)` after checking the mount, repository identity and snapshot. Pass absolute paths, an immutable restic snapshot ID and a short public label. The helper restores the vault marker and originals with verification to temporary storage. Allow space for one copy of the originals. It atomically publishes `_system/backup-inventory.json` after the vault identity matches. Keep the password file and backup credentials on the host. A queued local copy alone must never trigger publication for a remote target.

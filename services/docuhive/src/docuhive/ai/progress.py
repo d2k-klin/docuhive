@@ -5,7 +5,8 @@ from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import Select, select
+from sqlalchemy.orm import Session
 
 from docuhive import auth, db, jobs, taxonomy
 from docuhive.ai import coretables
@@ -129,3 +130,21 @@ def document_status(body: ProgressRequest, user: User) -> dict:
             }
         )
     return {"items": items}
+
+
+def pending_fields(session: Session, visible: Select) -> dict[str, dict[str, Any]]:
+    """Read only pending suggestions for the document IDs visible to this viewer."""
+    pending: dict[str, dict[str, Any]] = defaultdict(dict)
+    for doc_id, field, payload in session.execute(
+        select(ReviewItem.document_id, ReviewItem.field, ReviewItem.suggested).where(
+            ReviewItem.document_id.in_(visible),
+            ReviewItem.status == "pending",
+            ReviewItem.kind == "field",
+            ReviewItem.field.in_(
+                ["document_type", "document_date", "correspondent", "tags", "title"]
+            ),
+        )
+    ):
+        if field and isinstance(payload, dict):
+            pending[doc_id][field] = payload.get("value")
+    return pending

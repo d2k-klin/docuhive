@@ -4,6 +4,19 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-18
+
+### Added
+
+- Open **Documents → Invoices** to group by issuer or month. Filter by issuer, month, tag or backup status. **PDFs** shows document titles, short text excerpts and tags. Suggested fields stay marked for review.
+- See which originals match a verified backup snapshot by document ID and SHA-256. The host can publish a dated inventory after a verified restore. Missing evidence is shown as unverified.
+
+### Fixed
+
+- Local Ollama requests wait their turn before the inference timeout starts. Mail triage uses a bounded structured response, and workers renew leases during long AI steps.
+- Preserve signed PDF bytes during OCR and read textless pages from a separate rendering. Retried mail imports now reflect successful recovery.
+- Skip embedded email artwork, common preview filenames, invalid attachments and blank or tiny images. A raw email cannot reintroduce a filtered attachment.
+
 ## [0.13.0] - 2026-12-18
 
 ### Added
