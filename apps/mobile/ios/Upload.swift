@@ -153,7 +153,7 @@ final class Upload: @unchecked Sendable {
         }
         let header = [
             "POST \(path) HTTP/1.1",
-            "Host: \(profile.address)", "Authorization: Bearer \(server.token)",
+            "Host: \(profile.authority)", "Authorization: Bearer \(server.token)",
             "Content-Type: \(contentType)",
             "Content-Length: \(body.count)", "Connection: close", "", ""
         ].joined(separator: "\r\n")
@@ -181,7 +181,7 @@ final class Upload: @unchecked Sendable {
         parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(local), port: .any)
         parameters.preferNoProxies = true
         parameters.prohibitedInterfaceTypes = [.cellular, .other, .wiredEthernet]
-        let client = NWConnection(host: .ipv4(ip), port: .https, using: parameters)
+        let client = NWConnection(host: .ipv4(ip), port: profile.httpsPort, using: parameters)
         connection = client
         client.stateUpdateHandler = { [self] state in
             switch state {

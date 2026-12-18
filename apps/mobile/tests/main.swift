@@ -8,6 +8,24 @@ precondition(Profile.onLink(local: 0xc0a80105, mask: 0xffffff00, target: 0xc0a80
 for target: UInt32 in [0xc0a8020a,0xc0a80100,0xc0a801ff,0xc0a80105] {
     precondition(!Profile.onLink(local: 0xc0a80105, mask: 0xffffff00, target: target))
 }
+let legacy = Profile(address:"192.168.1.20", root:Data())
+let custom = Profile(address:legacy.address, root:Data(), port:8443)
+let standard = Profile(address:legacy.address, root:Data(), port:443)
+let original = Pairing(profile:legacy, token:"test")
+precondition(original.binding == Pairing(profile:standard, token:"test").binding)
+for profile in [legacy, standard, custom] {
+    let encoded = try JSONEncoder().encode(Pairing(profile:profile, token:"test"))
+    let saved = try JSONDecoder().decode(Pairing.self, from:encoded)
+    precondition(saved.profile.port == profile.port && saved.profile.authority == profile.authority)
+}
+for invalid in ["null", "false", "80", "8443.5", "-1", "65536", #""8443""#] {
+    let data = Data(#"{"address":"192.168.1.20","root":"","port":\#(invalid)}"#.utf8)
+    precondition((try? JSONDecoder().decode(Profile.self, from:data)) == nil)
+}
+precondition(legacy.authority == legacy.address && legacy.httpsPort.rawValue == 443)
+precondition(custom.authority == "192.168.1.20:8443" && custom.httpsPort.rawValue == 8443)
+precondition(Pairing(profile:legacy,token:"test").binding != Pairing(profile:custom,token:"test").binding)
+precondition((try? Profile(address:legacy.address, root:Data(), port:80).target()) == nil)
 let sample = Data("synthetic capture".utf8)
 let proof = String(repeating:"d", count:64)
 let json = """

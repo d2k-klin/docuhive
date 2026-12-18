@@ -13,7 +13,7 @@ if [[ ! -f "$qr" ]]; then
     curl -fsSL "https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.4/core-3.5.4.jar" -o "$qr"
 fi
 echo "71de5d89341b5fcf5dd89da7f44e84d825d0e084cdf3ec77c9abe26b0f0ceb13  $qr" | shasum -a 256 -c -
-code=$((code + 1))
+code=$((code + 2))
 work=$(mktemp -d ../build/android.XXXXXX)
 mkdir -p "$work/res/drawable" "$work/classes"
 cp icon.xml "$work/res/drawable/"

@@ -154,7 +154,7 @@ public final class Main extends Activity {
         boolean empty = draft.files.isEmpty();
         label(empty ? "New document" : "Review document", 28, INK).setTypeface(Typeface.DEFAULT_BOLD);
         label(server == null ? "Wi-Fi only  ·  Pair before uploading"
-                : "Wi-Fi only  ·  " + server.address + "  ·  " + server.token.substring(3,11),15,MUTED);
+                : "Wi-Fi only  ·  " + server.authority + "  ·  " + server.token.substring(3,11),15,MUTED);
         if (!message.isEmpty()) label(message,16,INK);
         action("Drafts, queue and history",false,this::library);
         if (!empty) {
@@ -290,7 +290,7 @@ public final class Main extends Activity {
     private void pair(JSONObject profile) throws Exception {
         Pairing pending = new Pairing(profile,"");
         screen();
-        label("Pair with " + pending.address,24,INK);
+        label("Pair with " + pending.authority,24,INK);
         label("Compare the full fingerprint with the one on your server before entering a token.",16,MUTED);
         label(pending.fingerprint(),15,INK).setTypeface(Typeface.MONOSPACE);
         EditText token = new EditText(this);
@@ -377,7 +377,7 @@ public final class Main extends Activity {
             if (!queue.isEmpty() && server != null)
                 action("Send queue ("+queue.size()+")",false,() -> {
                     popup = new AlertDialog.Builder(this).setTitle("Send queued documents?")
-                            .setMessage("Only documents queued for "+server.address+" and this token will be sent. Keep the app open.")
+                            .setMessage("Only documents queued for "+server.authority+" and this token will be sent. Keep the app open.")
                             .setNegativeButton("Cancel",null)
                             .setPositiveButton("Send",(d,w) -> transfer(queue,false)).show();
                 });
@@ -440,7 +440,7 @@ public final class Main extends Activity {
         boolean checking = draft.info.has("receipt") && !later;
         if (checking) { transfer(List.of(draft),false); return; }
         String notes = Inspect.warnings(draft);
-        String prompt = "Private upload to "+server.address+" with token "+server.token.substring(3,11)
+        String prompt = "Private upload to "+server.authority+" with token "+server.token.substring(3,11)
                 +". Confirm the account and page order.";
         if (draft.info.has("receipt"))
             prompt = "Replace the saved receipt and queue a new upload? "+prompt;

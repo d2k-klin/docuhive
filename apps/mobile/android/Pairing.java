@@ -29,10 +29,14 @@ final class Pairing {
     private final X509Certificate root;
     final String address;
     final String token;
+    final int port;
+    final String authority;
 
     Pairing(JSONObject profile, String token) throws Exception {
         address = profile.getString("address");
         Policy.address(address);
+        port = Policy.port(profile.opt("port"));
+        authority = Policy.authority(address, port);
         byte[] der = Base64.decode(profile.getString("root"), Base64.DEFAULT);
         root = (X509Certificate) CertificateFactory.getInstance("X.509")
                 .generateCertificate(new ByteArrayInputStream(der));
@@ -92,7 +96,7 @@ final class Pairing {
 
     void save(Context context) throws Exception {
         if (!Policy.validToken(token)) throw new IllegalArgumentException();
-        JSONObject json = new JSONObject().put("address", address)
+        JSONObject json = new JSONObject().put("address", address).put("port", port)
                 .put("root", Base64.encodeToString(root.getEncoded(), Base64.NO_WRAP))
                 .put("token", token);
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");

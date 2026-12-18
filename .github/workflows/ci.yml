@@ -17,6 +17,8 @@ jobs:
       - run: uv sync --locked --all-packages --all-extras --dev
       - run: uv run ruff check . && uv run ruff format --check .
       - run: uv run mypy
+      - name: Android capture policy tests
+        run: JAVA_HOME="$JAVA_HOME_17_X64" make mobile-test
       - run: uv run pytest -m 'not integration'  # coverage is gated over all tests below
       - run: uv run python deploy/scripts/check_licenses.py
       - run: uv run pip-audit --local --skip-editable

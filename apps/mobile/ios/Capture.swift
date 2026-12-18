@@ -107,12 +107,15 @@ private struct DetailsView: View {
 private struct CaptureView: View {
     @AppStorage("appLock") private var lockEnabled = false
     @State private var locked = true
-    @State private var showingLibrary = false
+    private struct DraftHistory: Identifiable {
+        let id = UUID()
+        let entries: [Draft.Entry]
+    }
+    @State private var history: DraftHistory?
     @State private var confirmQueue = false
     @State private var confirmLater = false
     @State private var editing = false
     @State private var qr = false
-    @State private var entries: [Draft.Entry] = []
     @State private var warnings: [String] = []
 
     @Environment(\.scenePhase) private var phase
@@ -165,7 +168,7 @@ private struct CaptureView: View {
             if value == .background && lockEnabled {
                 locked = true
                 editing = false
-                showingLibrary = false
+                history = nil
                 qr = false
                 scanning = false
                 token = ""
@@ -181,7 +184,7 @@ private struct CaptureView: View {
                 Section {
                     Label("Local Wi-Fi only", systemImage: "wifi")
                     if let server {
-                        Text("\(server.profile.address)  ·  Token \(server.prefix)").font(.subheadline)
+                        Text("\(server.profile.authority)  ·  Token \(server.prefix)").font(.subheadline)
                     }
                     if !notice.isEmpty { Text(notice).accessibilityLabel("Status. \(notice)") }
                     if let progress {
@@ -194,7 +197,7 @@ private struct CaptureView: View {
                     Button("Open draft again") { load() }
                 } else {
                     Button("Drafts, queue and history") {
-                        attempt { entries = try Draft.list(); showingLibrary = true }
+                        attempt { history = DraftHistory(entries: try Draft.list()) }
                     }
                     if !draft.empty { review }
                     if draft.binding == nil && draft.pdf == nil && draft.pages.count < 20 { addPages }
@@ -215,7 +218,7 @@ private struct CaptureView: View {
             if phase != .active { Color(uiColor: .systemBackground).ignoresSafeArea() }
         }
         .task { if draft.empty && progress == nil { load() } }
-        .sheet(isPresented:$showingLibrary) { library }
+        .sheet(item: $history) { library($0.entries) }
         .sheet(isPresented:$editing) {
             DetailsView(pdf:draft.pdf != nil, details:draft.details ?? CaptureDetails(),
                         tags:draft.details?.tags.joined(separator:", ") ?? "",
@@ -340,7 +343,7 @@ private struct CaptureView: View {
                     Button(draft.queued ? "Retry upload" : "Upload privately") { confirmSend = true }
                 }
                 Button(draft.receipt == nil ? "Queue for later" : "Request a new receipt") { confirmLater = true }
-                    .confirmationDialog("Queue a new private upload to \(server.profile.address) with token \(server.prefix)? This replaces any previous receipt.",
+                    .confirmationDialog("Queue a new private upload to \(server.profile.authority) with token \(server.prefix)? This replaces any previous receipt.",
                                         isPresented:$confirmLater, titleVisibility:.visible) {
                         Button("Queue") { queue(server,later:true) }
                     }
@@ -356,7 +359,7 @@ private struct CaptureView: View {
                 } else { transfer([draft.name], clear:true) }
             }
         }
-        .confirmationDialog("Send to \(server?.profile.address ?? "") with token \(server?.prefix ?? "")?",
+        .confirmationDialog("Send to \(server?.profile.authority ?? "") with token \(server?.prefix ?? "")?",
                             isPresented:$confirmSend,titleVisibility:.visible) {
             Button("Upload") { if let server { queue(server,later:false) } }
         } message: { Text((warnings + ["Check the page order and account."]).joined(separator:"\n")) }
@@ -373,7 +376,7 @@ private struct CaptureView: View {
                         }
                     } message: { Text("The draft stays here. Revoke the token in DocuHive too.") }
             } else if let pending {
-                Text("Compare this fingerprint with the one on your server at \(pending.address).")
+                Text("Compare this fingerprint with the one on your server at \(pending.authority).")
                 Text(pending.fingerprint).font(.system(.caption, design: .monospaced))
                 SecureField("Upload-only token", text: $token)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().privacySensitive()
@@ -438,17 +441,17 @@ private struct CaptureView: View {
         }
     }
 
-    private var library: some View {
+    private func library(_ entries: [Draft.Entry]) -> some View {
         NavigationStack {
             List {
-                Button("Start another draft") { draft = .fresh(); notice = ""; showingLibrary = false }
+                Button("Start another draft") { draft = .fresh(); notice = ""; history = nil }
                 let queued = entries.filter(\.queued)
                 if !queued.isEmpty, let server {
                     Button("Send queue (\(queued.count))") { confirmQueue = true }
-                        .confirmationDialog("Send drafts queued for \(server.profile.address) and this token?",
+                        .confirmationDialog("Send drafts queued for \(server.profile.authority) and this token?",
                             isPresented:$confirmQueue,titleVisibility:.visible) {
                             Button("Send") {
-                                showingLibrary = false
+                                history = nil
                                 transfer(queued.map(\.id))
                             }
                         }
@@ -456,7 +459,7 @@ private struct CaptureView: View {
                 if entries.isEmpty { Text("Scan or import a page to start your first draft.") }
                 ForEach(entries) { entry in
                     Button {
-                        showingLibrary = false
+                        history = nil
                         attempt { draft = try Draft.load(entry.id) }
                     } label: {
                         VStack(alignment:.leading) {
@@ -467,7 +470,7 @@ private struct CaptureView: View {
                     }.disabled(entry.archived)
                 }
             }.navigationTitle("Drafts and history")
-                .toolbar { Button("Done") { showingLibrary = false } }
+                .toolbar { Button("Done") { history = nil } }
         }
     }
 

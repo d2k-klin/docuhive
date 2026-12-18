@@ -16,6 +16,15 @@ public final class PolicyTest {
                 assert valid : line;
             } catch (UnknownHostException e) { assert !valid : line; }
         }
+        assert Policy.port(null) == 443 && Policy.port(443) == 443 && Policy.port(8443) == 8443;
+        String ip = "192.168.1.20";
+        assert Policy.authority(ip, Policy.port(null)).equals(ip);
+        assert Policy.authority(ip, Policy.port(443)).equals(ip);
+        assert Policy.authority(ip, Policy.port(8443)).equals(ip + ":8443");
+        for (Object invalid : new Object[] {80, 8080, 0, "8443", 8443.5, false}) {
+            try { Policy.port(invalid); throw new AssertionError(); }
+            catch (IllegalArgumentException expected) {}
+        }
         byte[] local = Policy.address("192.168.1.12").getAddress();
         assert Policy.onLink(local, 24, Policy.address("192.168.1.18").getAddress());
         assert !Policy.onLink(local, 24, Policy.address("192.168.2.18").getAddress());

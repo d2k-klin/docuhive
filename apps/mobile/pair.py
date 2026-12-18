@@ -30,11 +30,15 @@ if __name__ == "__main__":
     parser.add_argument("address")
     parser.add_argument("certificate", type=Path)
     parser.add_argument("--qr", type=Path, help="Save a QR image of the public profile")
+    parser.add_argument("--port", type=int, choices=(443, 8443), default=443)
     args = parser.parse_args()
     profile = pairing(args.address, args.certificate.read_text(encoding="ascii"))
     digest = hashlib.sha256(base64.b64decode(profile["root"])).hexdigest()
     print(f"Root SHA-256 {digest}", file=sys.stderr)
-    payload = json.dumps(profile, separators=(",", ":"))
+    fields: dict[str, str | int] = dict(profile)
+    if args.port != 443:
+        fields["port"] = args.port
+    payload = json.dumps(fields, separators=(",", ":"))
     if args.qr:
         import segno
 

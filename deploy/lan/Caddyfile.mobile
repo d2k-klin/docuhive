@@ -1,0 +1,39 @@
+{
+	admin off
+	skip_install_trust
+	auto_https disable_redirects
+	default_sni {$DOCUHIVE_LAN_HOST}
+	servers {
+		protocols h1 h2
+		timeouts {
+			read_header 10s
+			read_body 2m
+			idle 30s
+		}
+	}
+}
+
+https://{$DOCUHIVE_LAN_HOST}:8443 {
+	bind {$DOCUHIVE_LAN_HOST}
+	tls internal
+
+	@capture {
+		remote_ip {$DOCUHIVE_LAN_SUBNET}
+		method POST
+		path /api/upload/mobile /api/upload/mobile/status
+		header Authorization "Bearer dh_*"
+	}
+	handle @capture {
+		request_body {
+			max_size 53477376
+		}
+		reverse_proxy 127.0.0.1:19443 {
+			header_up -Cookie
+			header_up -X-DocuHive-Csrf
+			header_down -Set-Cookie
+		}
+	}
+	handle {
+		respond 404
+	}
+}

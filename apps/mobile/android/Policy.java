@@ -35,6 +35,20 @@ final class Policy {
         return a != b && (a & mask) == (b & mask) && (b & ~mask) != 0 && (b & ~mask) != ~mask;
     }
 
+    static int port(Object value) {
+        if (value == null) return 443;
+        if (value instanceof Integer n && (n == 443 || n == 8443)) return n;
+        throw new IllegalArgumentException("Invalid HTTPS port");
+    }
+
+    static String authority(String address, int port) {
+        return switch (port) {
+            case 443 -> address;
+            case 8443 -> address + ":8443";
+            default -> throw new IllegalArgumentException("Invalid HTTPS port");
+        };
+    }
+
     static boolean validToken(String token) {
         return token.matches("dh_[0-9a-f]{8}_[A-Za-z0-9_-]{43}");
     }
