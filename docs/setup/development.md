@@ -24,9 +24,11 @@ out of Git. Production requires a secret of at least 32 bytes and refuses
 
 ## Adding documents
 
-`make dev` creates the vault (`uv run docuhive vault init`, safe to repeat; it refuses a
-non-empty folder that is not a vault). Add a synthetic file from the command line like an
-upload, then watch the worker read and store it:
+On first setup, connect the intended storage before running `make dev`. It runs
+`uv run docuhive vault init --if-unbound` to register the vault once. On later starts
+the same database remembers the vault even if the laptop is away from the network.
+Keep `DOCUHIVE_STAGING_DIR` on the laptop. Add a synthetic file from the command line
+and watch the worker read and store it when the vault is available.
 
 ```sh
 uv run docuhive ingest path/to/synthetic.pdf --owner admin

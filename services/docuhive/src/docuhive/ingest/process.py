@@ -103,23 +103,23 @@ def store(
         if len(files) != 1 or vault.sha256(Path(linked)) != sha:
             raise Quarantine("linked_file_changed")  # the next scan sees the new content
         link = json.dumps({"file": linked, "sha256": sha}, indent=2).encode()
-        vault.write_atomic(target / vault.LINK, link)
+        vault.write_bound(target / vault.LINK, link)
         written = sha
     elif len(files) == 1:
-        written = vault.write_atomic(target / f"original{files[0].suffix}", files[0])
+        written = vault.write_bound(target / f"original{files[0].suffix}", files[0])
     else:
         written = vault.combined_sha256(
             [
-                vault.write_atomic(target / f"original-{index}{path.suffix}", path)
+                vault.write_bound(target / f"original-{index}{path.suffix}", path)
                 for index, path in enumerate(files)
             ]
         )
         assert built.combined is not None
-        vault.write_atomic(target / "original.pdf", built.combined)
+        vault.write_bound(target / "original.pdf", built.combined)
     if written != sha:
         raise OSError("The staged original no longer matches its checksum")
-    vault.write_atomic(target / "archive.pdf", built.archive)
-    vault.write_atomic(target / "thumb.webp", built.thumb)
+    vault.write_bound(target / "archive.pdf", built.archive)
+    vault.write_bound(target / "thumb.webp", built.thumb)
     return rel
 
 
@@ -193,6 +193,8 @@ def process(payload: dict, ctx: Any) -> None:
         return
     health = vault.check()
     if not health.ok:
+        if status != "staged":  # a previous worker stopped mid-write
+            _status(doc_id, "staged")
         ctx.defer(datetime.now(UTC) + VAULT_RETRY, f"vault unavailable: {health.reason}")
     files = inputs(work)
     if not files:
@@ -205,6 +207,7 @@ def process(payload: dict, ctx: Any) -> None:
             vault.require()
             linked = (saved_request(work).get("hints") or {}).get("linked_file")
             rel = store(doc_id, sha, year, files, built, linked)
+            vault.require()  # a detached mount may still accept writes through open handles
     except Quarantine as error:
         quarantine(doc_id, str(error))
         return

@@ -34,6 +34,7 @@ class MailAccount(IntelBase):
     last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     sync_cursor: Mapped[dict] = mapped_column(Json, default=dict)
     label_on_import: Mapped[bool] = mapped_column(Boolean, default=False)
+    attachment_under_mb: Mapped[int | None] = mapped_column(Integer)
     default_shared: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

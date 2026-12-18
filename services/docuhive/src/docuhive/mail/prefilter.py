@@ -27,6 +27,7 @@ class PrefilterResult(BaseModel):
     reason: str
     candidate_attachments: list[AttachmentMeta] = []
     archive_body: bool = False
+    size_filtered: bool = False
 
 
 def rules_for(address: str) -> Rules:
@@ -43,9 +44,14 @@ def _match(addr: str, patterns: list[str]) -> bool:
     return any(fnmatch(addr, p.lower()) for p in patterns)
 
 
-def candidates(m: MailMessage, r: Rules) -> list[AttachmentMeta]:
+def fits(size: int | None, under_mb: int | None) -> bool:
+    """Unknown sizes must be checked again after download."""
+    return under_mb is None or size is None or size < under_mb * 1024**2
+
+
+def candidates(attachments: list[AttachmentMeta], r: Rules) -> list[AttachmentMeta]:
     out = []
-    for a in m.attachments:
+    for a in attachments:
         mime = (a.mime or "").lower()
         if a.kind == "itemAttachment" or mime not in r.attachment_mime_allow:
             continue
@@ -57,16 +63,26 @@ def candidates(m: MailMessage, r: Rules) -> list[AttachmentMeta]:
     return out
 
 
-def prefilter(m: MailMessage, r: Rules) -> PrefilterResult:
+def prefilter(
+    m: MailMessage, r: Rules, *, under_mb: int | None = None, force: bool = False
+) -> PrefilterResult:
     addr = sender(m)
-    cands = candidates(m, r)
-    archive_body = _match(addr, r.body_archive_senders)
-    if _match(addr, r.deny_senders):
+    if not force and _match(addr, r.deny_senders):
         return PrefilterResult(decision="skip", reason="prefilter:deny_sender")
-    if _match(addr, r.allow_senders):
+    # "Import anyway" bypasses sender and triage rules, never the mailbox size limit.
+    eligible = [a for a in m.attachments if fits(a.size, under_mb)]
+    filtered = len(eligible) != len(m.attachments)
+    cands = candidates(eligible, r)
+    if force and not cands:
+        cands = [a for a in eligible if not a.inline and a.kind != "itemAttachment"]
+    if filtered and not cands:
+        return PrefilterResult(decision="skip", reason="prefilter:attachment_size")
+    archive_body = _match(addr, r.body_archive_senders) or (force and not cands)
+    if force or _match(addr, r.allow_senders):
         return PrefilterResult(
             decision="import",
-            reason="prefilter:allow_sender",
+            reason="prefilter:manual" if force else "prefilter:allow_sender",
+            size_filtered=filtered,
             candidate_attachments=cands,
             archive_body=archive_body,
         )
@@ -87,6 +103,7 @@ def prefilter(m: MailMessage, r: Rules) -> PrefilterResult:
     return PrefilterResult(
         decision="triage",
         reason="prefilter:candidate",
+        size_filtered=filtered,
         candidate_attachments=cands,
         archive_body=archive_body,
     )

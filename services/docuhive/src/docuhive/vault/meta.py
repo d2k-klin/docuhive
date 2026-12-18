@@ -140,13 +140,14 @@ def write(doc_id: str) -> None:
     The document row stays locked from render to rename, so two writers cannot put an older
     rendering over a newer one.
     """
-    vault.require()
     with db.session() as session:
         doc = session.get(Document, doc_id, with_for_update=True)
         if doc is None or not doc.vault_path:
             return  # not stored yet: ingest writes it with the files
+        # A staged upload with tags must never wait for the mount. write_bound
+        # checks the vault identity on the same handle used for the write.
         target = vault.root() / doc.vault_path / "meta.json"
-        vault.write_atomic(target, _render(session, doc).dump())
+        vault.write_bound(target, _render(session, doc).dump())
 
 
 def queue(session: Session, doc_id: str) -> None:

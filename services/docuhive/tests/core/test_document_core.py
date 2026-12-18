@@ -190,6 +190,67 @@ def test_vault_outage_defers_and_keeps_the_upload(core):
     assert status(doc_id) == "stored"
 
 
+def test_start_offline_then_reconnect_to_same_vault(core, monkeypatch):
+    from docuhive import cli
+
+    root = vault.root()
+    away = root.with_name("disconnected")
+    root.rename(away)
+    root.mkdir()
+    monkeypatch.setattr("sys.argv", ["docuhive", "vault", "init", "--if-unbound"])
+    cli.main()
+    with monkeypatch.context() as patch:
+        patch.setattr(vault, "check", lambda: pytest.fail("intake touched the vault"))
+        doc_id = upload(core, tags=["property"]).json()["document_id"]
+    for marker in (None, b"wrong-vault", b"\xff"):
+        if marker:
+            (root / "_system").mkdir(exist_ok=True)
+            (root / "_system" / "VAULT_ID").write_bytes(marker)
+        with pytest.raises(_Deferred):
+            run(doc_id, attempt=pipeline.MAX_ATTEMPTS)
+        assert status(doc_id) == "staged"
+        assert not list(root.glob("*/*/original.*"))
+        assert core.get("/api/system/storage").json()["waiting"] == 1
+    root.rename(root.with_name("wrong"))
+    away.rename(root)
+    run(doc_id)
+    assert status(doc_id) == "stored" and health.scan(full=True).ok
+    assert json.loads(next(root.glob(f"*/{doc_id}/meta.json")).read_text())["tags"] == ["property"]
+    assert kinds().count("document.stored") == 1
+
+
+@pytest.mark.parametrize("disconnect", ["during_copy", "write_error"])
+def test_mid_write_disconnect_preserves_input_and_replays_once(core, monkeypatch, disconnect):
+    root = vault.root()
+    away = root.with_name("disconnected")
+    doc_id = upload(core).json()["document_id"]
+    staged = root.parent / "staging" / doc_id
+    original = vault._write_at
+
+    def interrupt(folder, name, data):
+        if name == "archive.pdf":
+            if disconnect == "write_error":
+                raise OSError("read-only share")
+            root.rename(away)
+            root.mkdir()
+        return original(folder, name, data)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(vault, "_write_at", interrupt)
+        with pytest.raises(_Deferred):
+            run(doc_id, attempt=pipeline.MAX_ATTEMPTS)
+    assert (staged / "input-0.pdf").read_bytes() == PDF
+    assert status(doc_id) == "staged" and "document.stored" not in kinds()
+    if disconnect == "during_copy":
+        assert not list(root.iterdir())
+        root.rmdir()
+        away.rename(root)
+    run(doc_id)
+    run(doc_id)
+    assert not staged.exists() and health.scan(full=True).ok
+    assert kinds().count("document.stored") == 1
+
+
 def test_quarantine_keeps_input_and_retry_stores(core, monkeypatch):
     doc_id = upload(core).json()["document_id"]
 

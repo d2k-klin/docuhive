@@ -6,7 +6,7 @@ from pathlib import Path
 import httpx
 import pytest
 from cryptography.fernet import Fernet
-from docuhive.mail import accounts, oauth
+from docuhive.mail import accounts, jobs, oauth
 from docuhive.mail.base import AttachmentMeta, MailMessage, MsgRef, NeedsReauth
 from docuhive.mail.gmail import Gmail
 from docuhive.mail.graph import Graph
@@ -475,3 +475,85 @@ def test_stored_event_updates_attachment_status(core, mailbox):
 
     ledger.on_document(doc_id, "stored")
     assert core.rows("mail_attachments", document_id=doc_id)[0]["status"] == "stored"
+
+
+def set_limit(core, mailbox, mb):
+    with core.session() as s:
+        s.get_one(MailAccount, mailbox.account_id).attachment_under_mb = mb
+
+
+def test_attachment_limit_exclusive_before_triage_and_manual_import(core, mailbox, monkeypatch):
+    set_limit(core, mailbox, 5)
+    mailbox.messages = {"1": make_eml("A")}
+    message = msg()
+    message.attachments[0].size = 5 * 1024**2
+    monkeypatch.setattr(mailbox, "get_message", lambda ref: message)
+    monkeypatch.setattr(jobs, "triage", lambda *_: pytest.fail("no triage for oversized files"))
+    monkeypatch.setattr(mailbox, "download_attachment", lambda *_: pytest.fail("downloaded"))
+    core.jobs.enqueue("mail.sync", {"account_id": mailbox.account_id})
+    core.jobs.run({"mail.sync", "mail.process"})
+    [row] = core.rows("mail_messages")
+    assert row["status"] == "prefiltered_out" and row["reason"] == "prefilter:attachment_size"
+    core.jobs.enqueue("mail.process", {"message_id": row["id"], "force": True})
+    core.jobs.run({"mail.process"})
+    assert not core.ingest.submitted and not mailbox.marked
+
+
+def test_allowlisted_sender_cannot_override_attachment_limit():
+    message = msg(email_from="account@bank.example")
+    message.attachments[0].size = 5 * 1024**2
+    assert prefilter(message, RULES, under_mb=5).decision == "skip"
+    assert prefilter(message, RULES, under_mb=6).decision == "import"
+
+
+def test_backfill_imports_only_smaller_files_in_mixed_message(core, mailbox, monkeypatch):
+    set_limit(core, mailbox, 5)
+    mailbox.messages = {"1": make_eml("A")}
+    message = mailbox.get_message(MsgRef("1", SINCE))
+    small = message.attachments[0]
+    small.size = 5 * 1024**2 - 1
+    message.attachments.append(
+        small.model_copy(update={"filename": "large.pdf", "size": small.size + 2})
+    )
+    monkeypatch.setattr(mailbox, "get_message", lambda ref: message)
+    with core.session() as s:
+        bf = Backfill(account_id=mailbox.account_id, date_from=SINCE.date(), date_to=UNTIL.date())
+        s.add(bf)
+        s.flush()
+        bid = bf.id
+    core.jobs.enqueue("mail.backfill.page", {"backfill_id": bid})
+    core.jobs.run({"mail.backfill.page", "mail.process"})
+    assert [a["filename"] for a in core.rows("mail_attachments")] == ["A.pdf"]
+    assert core.rows("backfills")[0]["imported"] == 1
+    assert core.rows("mail_messages")[0]["reason"] == "prefilter:attachment_size"
+
+
+@pytest.mark.parametrize("reported", [None, 50_000])
+def test_actual_size_is_checked_before_submit(core, mailbox, monkeypatch, reported):
+    set_limit(core, mailbox, 1)
+    mailbox.messages = {"1": make_eml("A")}
+    message = msg()
+    message.attachments[0].size = reported
+    monkeypatch.setattr(mailbox, "get_message", lambda ref: message)
+    monkeypatch.setattr(
+        mailbox, "download_attachment", lambda ref, att, dest: dest.write_bytes(b"x" * 1024**2)
+    )
+    core.jobs.enqueue("mail.sync", {"account_id": mailbox.account_id})
+    core.jobs.run({"mail.sync", "mail.process"})
+    assert not core.ingest.submitted and not mailbox.marked
+    assert core.rows("mail_messages")[0]["status"] == "prefiltered_out"
+    assert core.rows("mail_attachments")[0]["reason"] == "too_large"
+    assert not list(core.ingest.incoming_dir().iterdir())
+
+
+def test_oauth_filter_saved_before_first_sync_and_preserved_on_reconnect(
+    core, mailkey, monkeypatch
+):
+    monkeypatch.setattr(
+        oauth, "_post_token", lambda *_: {"access_token": "a", "refresh_token": "r"}
+    )
+    monkeypatch.setattr(oauth, "_address", lambda *_: ("me@example.org", None))
+    for value in (5, None):
+        start = oauth.start_url("google", user_id=1, attachment_under_mb=value)
+        oauth.callback("google", "code", httpx.URL(start).params["state"], user_id=1)
+        assert core.rows("mail_accounts")[0]["attachment_under_mb"] == 5

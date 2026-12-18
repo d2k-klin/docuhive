@@ -79,6 +79,11 @@ def parser() -> argparse.ArgumentParser:
     user.add_argument("--admin", action="store_true")
     vault = subs.add_parser("vault", help="Create, check or arrange the vault")
     vault.add_argument("action", choices=["init", "check", "rebuild", "migrate", "library-sync"])
+    vault.add_argument(
+        "--if-unbound",
+        action="store_true",
+        help="init only on first setup, allowing offline starts",
+    )
     vault.add_argument("--dry-run", action="store_true", help="rebuild: only validate meta.json")
     vault.add_argument("--full", action="store_true", help="Also verify every original's SHA-256")
     ingest = subs.add_parser("ingest", help="Add files to the archive, like an upload")
@@ -150,7 +155,10 @@ def main() -> None:
         elif args.command == "vault" and args.action == "init":
             from docuhive import vault
 
-            print(f"Vault ready at {vault.root()} (id {vault.init()})")
+            if args.if_unbound and vault._bound_id():
+                print("Vault already registered. Queued files will sync when it is available.")
+            else:
+                print(f"Vault ready at {vault.root()} (id {vault.init()})")
         elif args.command == "vault" and args.action in {"rebuild", "migrate"}:
             from docuhive.vault import rebuild
 

@@ -313,6 +313,11 @@ def submit(files: list[Path], req: IngestRequest) -> IngestResult: ...
 Supported types: PDF, JPEG, PNG, HEIC/HEIF, TIFF, WebP, DOCX, XLSX, PPTX, ODT, ODS, `.eml`, HTML (self-contained), TXT.
 Max size is `DOCUHIVE_MAX_UPLOAD_MB` (default 100).
 
+Submission only needs the host database and persistent local staging. If the bound vault
+is missing, wrong, read-only or disconnects during a write, keep the staged input and
+defer the same job without consuming a retry. Resume automatically against that vault.
+Only verified writes and a committed stored record permit staging cleanup.
+
 ### 2.5 Documents — `docuhive.documents`
 ```python
 def get(doc_id: str) -> DocumentView: ...                       # system use, no permission check
@@ -509,6 +514,12 @@ These contain readiness flags, the mail sync interval and public callback URLs o
 credentials are returned. `POST /api/sources/accounts` verifies IMAP login and folders,
 saves encrypted credentials, then queues `mail.sync` after the account transaction commits.
 History imports remain a separate, explicit `POST /api/sources/accounts/{id}/backfills`.
+
+Mailbox records include `attachment_under_mb` (nullable, 1–1024 whole MB, 1 MB = 1,048,576
+bytes). IMAP creation and OAuth start accept it before the first sync. Owner-only account
+PATCH accepts a new limit, null to clear, or omission to preserve the saved value.
+New mail and history imports check each attachment strictly below this size, including
+on manual import. The existing server ceiling still applies. No change to prior documents.
 
 **Conventions** (both tracks):
 - JSON bodies with `snake_case`. ISO-8601 dates. Document ids are ULID strings; other ids are integers.

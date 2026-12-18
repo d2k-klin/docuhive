@@ -228,3 +228,57 @@ def test_mobile_two_pages_verified_after_real_ocr(owner, tmp_path, monkeypatch):
         duplicate = client.post(url, files=pages, headers=headers).json()
         assert duplicate["status"] == "duplicate" and duplicate["state"] == "stored"
         assert duplicate["document_id"] == doc_id
+
+
+@pytest.mark.req("STO-05")
+def test_offline_intake_survives_worker_restart(owner):
+    """Run each claim in a fresh process against the same staging tree and PostgreSQL queue."""
+    import subprocess
+    import sys
+    from datetime import UTC, datetime
+
+    from docuhive.db.models import Job
+
+    def worker_once():
+        subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "from docuhive.ingest import process; from docuhive.jobs.runner import claim, run; "
+                "run(claim(['ocr']))",
+            ],
+            check=True,
+            timeout=120,
+        )
+
+    root = vault.root()
+    disconnected = root.with_name("disconnected")
+    root.rename(disconnected)
+    root.mkdir()
+    data = b"Synthetic electricity bill from an offline laptop"
+    request = IngestRequest(
+        owner_id=owner, source=SourceInfo(kind=SourceKind.email, original_filename="bill.txt")
+    )
+    path = ingest.incoming_dir() / "bill.txt"
+    path.write_bytes(data)
+    doc_id = ingest.submit([path], request).document_id
+    worker_once()
+    assert not list(root.iterdir())
+    assert row(doc_id) == ("staged", None, None)
+    staged = ingest.staging_dir() / doc_id
+    assert (staged / "input-0.txt").read_bytes() == data
+    path.write_bytes(data)
+    assert ingest.submit([path], request).status == "duplicate"
+    root.rmdir()
+    disconnected.rename(root)
+    with db.session() as session:
+        job = session.scalars(select(Job).where(Job.kind == "ingest.process")).one()
+        assert job.status == "pending" and job.attempts == 0
+        assert job.run_after > datetime.now(UTC)
+        job.run_after = datetime.now(UTC)  # advance the retry without sleeping
+    worker_once()
+    assert row(doc_id) == ("stored", None, 1)
+    assert not staged.exists()
+    assert next(root.glob(f"*/{doc_id}/original.txt")).read_bytes() == data
+    with db.session() as session:
+        assert session.scalars(select(Job).where(Job.kind == "document.stored")).one()

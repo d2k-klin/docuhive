@@ -9,11 +9,11 @@
 [![Runs locally](https://img.shields.io/badge/runs-locally-green.svg)](docs/setup/ai-providers.md)
 [![Status: production-ready](https://img.shields.io/badge/status-production--ready-green.svg)](#project-status)
 
-[Watch the 90-second tour](docs/video.mp4) · [Install DocuHive](docs/setup/installation.md) · [Upgrade to 0.12.1](docs/setup/operations.md#upgrade-and-roll-back) · [Release notes](https://github.com/d2k-klin/docuhive/releases/tag/v0.12.1)
+[Watch the 90-second tour](docs/video.mp4) · [Install DocuHive](docs/setup/installation.md) · [Upgrade to 0.13.0](docs/setup/operations.md#upgrade-and-roll-back) · [Release notes](https://github.com/d2k-klin/docuhive/releases/tag/v0.13.0)
 
-## What’s new in 0.12.1
+## What’s new in 0.13.0
 
-Open **Workspace → [Year in review](docs/user-guide.md#year-in-review)** to make a short presentation from your archive. Check suggested milestones against the original documents, add highlights of your own and download the slides for offline viewing.
+Take a laptop away from its [archive storage](docs/setup/installation.md#2-mount-the-vault) and keep adding files. DocuHive queues them locally and syncs when the vault reconnects. In **Sources**, set an [attachment size filter](docs/setup/mail-accounts.md#5-connect-and-choose-what-to-import) for each mailbox.
 
 ## What DocuHive does
 

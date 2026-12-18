@@ -18,6 +18,13 @@ Transient failures back off from 30 seconds to one hour. Permanent failures
 become dead immediately. A handler can defer without spending an attempt.
 Missing CL handlers remain pending with a visible `no handler` note.
 
+For example, the mail worker checks the size of each attachment before offering its
+name to triage, then verifies the actual size after download. Accepted files reach
+local staging even when the vault is offline. The ingest job checks for the same writable
+vault and defers for two minutes if it is missing. Each file write holds an open directory
+handle to that vault so a disconnect cannot redirect a write to the bare mount point.
+Staging cleanup follows checksum verification and the database commit.
+
 Periodic jobs are scheduled by the worker holding a PostgreSQL advisory lock.
 The lock stays on one connection and is released when that connection closes.
 Periodic deduplication prevents an already-running task from being enqueued twice.

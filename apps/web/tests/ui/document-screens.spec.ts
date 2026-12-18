@@ -82,3 +82,44 @@ test("upload, documents, detail, search, quarantine, trash, vocabulary and setti
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   }
 });
+
+test("upload distinguishes local queue, processing and storage", async ({
+  page,
+}) => {
+  test.skip(
+    !process.env.DOCUHIVE_UI_TEST_PASSWORD,
+    "Requires the isolated API.",
+  );
+  const login = await page.request.post("/api/auth/login", {
+    headers: { "X-DocuHive-CSRF": "1" },
+    data: {
+      username: process.env.DOCUHIVE_UI_TEST_USER || "oa_browser",
+      password: process.env.DOCUHIVE_UI_TEST_PASSWORD,
+    },
+  });
+  expect(login.ok()).toBeTruthy();
+  const id = "01JCAAAAAAAAAAAAAAAAAAAAA0";
+  let status = "staged";
+  await page.route("**/api/upload?*", (route) =>
+    route.fulfill({ status: 202, json: { document_id: id, status } }),
+  );
+  await page.route(`**/api/documents/${id}`, (route) =>
+    route.fulfill({ json: { id, title: "Test receipt", status } }),
+  );
+  await page.goto("/upload");
+  await page.getByLabel("Choose files to upload").setInputFiles({
+    name: "Test receipt.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Synthetic receipt"),
+  });
+  await expect(page.getByText("Saved locally · queued for sync")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    ),
+  ).toBe(false);
+  status = "processing";
+  await expect(page.getByText("Reading text…")).toBeVisible();
+  status = "stored";
+  await expect(page.getByText("Stored", { exact: true })).toBeVisible();
+});

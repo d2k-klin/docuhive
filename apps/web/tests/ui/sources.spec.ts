@@ -53,6 +53,7 @@ test("choose a provider, recover from a failed login and import attachments", as
         host: "imap.gmail.com",
         address: "archive@gmail.com",
         folders: ["INBOX"],
+        attachment_under_mb: 5,
       });
       attempts++;
       if (attempts === 1)
@@ -105,6 +106,7 @@ test("choose a provider, recover from a failed login and import attachments", as
   await page
     .getByLabel("Email address", { exact: true })
     .fill("archive@gmail.com");
+  await page.getByLabel(/^Import attachments smaller than/).fill("5");
   await page.getByLabel(/^App password/).fill("synthetic-app-password");
   await page
     .getByRole("button", { name: "Connect mailbox", exact: true })
@@ -164,6 +166,13 @@ test("provider sign-in is primary and missing Outlook setup has usable instructi
   await expect(
     page.getByRole("link", { name: "Continue with Google" }),
   ).toHaveAttribute("href", "/api/sources/oauth/google/start");
+  await page.getByLabel(/^Import attachments smaller than/).fill("5");
+  await expect(
+    page.getByRole("link", { name: "Continue with Google" }),
+  ).toHaveAttribute(
+    "href",
+    "/api/sources/oauth/google/start?attachment_under_mb=5",
+  );
   await expect(page.getByLabel(/^App password/)).toHaveCount(0);
   await page.getByRole("button", { name: "Change provider" }).click();
   await page
@@ -259,4 +268,61 @@ test("returning from provider sign-in offers history without starting it automat
     page.getByRole("heading", { name: "Import existing attachments" }),
   ).toHaveCount(0);
   await expect(page.getByText(account.address, { exact: true })).toBeVisible();
+});
+
+test("set and clear the mailbox attachment filter", async ({
+  page,
+}, testInfo) => {
+  let limit: number | null = null;
+  await page.route("**/api/sources/**", (route) => {
+    const request = route.request();
+    if (request.method() === "PATCH") {
+      expect(request.url()).toContain("/accounts/7");
+      limit = request.postDataJSON().attachment_under_mb;
+      return route.fulfill({
+        json: { ...account, attachment_under_mb: limit },
+      });
+    }
+    return route.fulfill({
+      json: request.url().endsWith("/accounts")
+        ? {
+            items: [{ ...account, attachment_under_mb: limit }],
+            triage_local: true,
+            connection,
+          }
+        : { items: [] },
+    });
+  });
+  await page.goto("/sources");
+  if (testInfo.project.name.endsWith("dark"))
+    await page.locator("html").evaluate((el) => el.classList.add("dark"));
+  const summary = page.getByText(/^Attachment filter ·/);
+  await summary.click();
+  const field = page.getByLabel(/^Import attachments smaller than/);
+  const save = page.getByRole("button", { name: "Save filter" });
+  await field.fill("0");
+  await expect(save).toBeDisabled();
+  await field.fill("5");
+  await save.click();
+  await expect(summary).toContainText("Smaller than 5 MB");
+  expect(limit).toBe(5);
+  await page.goto("/sources");
+  await summary.click();
+  await expect(field).toHaveValue("5");
+  if (testInfo.project.name.endsWith("dark"))
+    await page.locator("html").evaluate((el) => el.classList.add("dark"));
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    ),
+  ).toBe(false);
+  await page.screenshot({
+    path: testInfo.outputPath("attachment-filter.png"),
+    fullPage: true,
+  });
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await field.clear();
+  await save.click();
+  await expect(summary).toContainText("Server limit");
+  expect(limit).toBeNull();
 });

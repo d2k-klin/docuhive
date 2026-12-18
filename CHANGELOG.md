@@ -4,6 +4,17 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-18
+
+### Added
+
+- New uploads and imported attachments stay on the host while the vault is offline, including when a write is interrupted. Upload shows which files are queued for automatic sync.
+- Set an optional per-mailbox attachment size filter in **Sources** before connecting or later. A 5 MB filter excludes files of 5 MB or larger.
+
+### Upgrade
+
+Follow the [upgrade guide](docs/setup/operations.md#upgrade-and-roll-back) to apply the database migration and update the API, workers and web app together. Existing mailboxes keep their previous limits.
+
 ## [0.12.1] - 2026-12-16
 
 ### Fixed

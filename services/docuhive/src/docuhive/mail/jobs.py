@@ -23,7 +23,7 @@ from docuhive.contracts import IngestRequest, SourceInfo, SourceKind
 from docuhive.mail import accounts
 from docuhive.mail.base import AttachmentMeta, MsgRef, NeedsReauth, RateLimited
 from docuhive.mail.models import Backfill, MailAccount, MailAttachment, MailMessage
-from docuhive.mail.prefilter import candidates, prefilter, rules_for
+from docuhive.mail.prefilter import fits, prefilter, rules_for
 from docuhive.mail.settings import get_mail_settings
 
 PAGE_PACING_S = 2
@@ -212,16 +212,10 @@ def process(payload: dict, ctx: Any) -> None:
             _finish(mid, "prefiltered_out", "prefilter:duplicate_message")
             _set_backfill(bf_id, duplicates=1)
             return
-        rules = rules_for(acc.address)
-        pre = prefilter(m, rules)
-        selected: list[AttachmentMeta] = pre.candidate_attachments
+        pre = prefilter(m, rules_for(acc.address), under_mb=acc.attachment_under_mb, force=force)
+        selected = pre.candidate_attachments
         archive_body, doc_hint = pre.archive_body, None
-        if force:  # "Import anyway": no triage; every reasonable attachment, else the body
-            selected = candidates(m, rules) or [
-                a for a in m.attachments if not a.inline and a.kind != "itemAttachment"
-            ]
-            archive_body = archive_body or not selected
-        elif pre.decision == "skip":
+        if pre.decision == "skip":
             _finish(mid, "prefiltered_out", pre.reason)
             return
         elif pre.decision == "triage":
@@ -253,13 +247,19 @@ def process(payload: dict, ctx: Any) -> None:
                     r = s.get_one(MailMessage, mid)
                     r.triage_confidence, r.ai_run_id = out.confidence, res.ai_run_id
         results = [_import(acc, mid, m, ref, conn, a, doc_hint) for a in selected]
-        if archive_body:
+        # A raw .eml also contains the attachments. Never bring excluded files back via it.
+        if archive_body and not pre.size_filtered and "too_large" not in results:
             results.append(_import(acc, mid, m, ref, conn, None, doc_hint))
+        filtered = pre.size_filtered or "too_large" in results
+        if filtered and not {"submitted", "duplicate", "error"}.intersection(results):
+            _finish(mid, "prefiltered_out", "prefilter:attachment_size")
+            return
         if "submitted" in results:
             conn.mark_imported(ref)
-        ok = [r for r in results if r in ("submitted", "duplicate", "skipped")]
+        ok = [r for r in results if r in ("submitted", "duplicate", "skipped", "too_large")]
         status = "imported" if len(ok) == len(results) else "partial" if ok else "error"
-        _finish(mid, status, None if status == "imported" else "some attachments failed")
+        reason = "prefilter:attachment_size" if filtered else None
+        _finish(mid, status, reason if status == "imported" else "some attachments failed")
         _set_backfill(
             bf_id,
             imported=results.count("submitted"),
@@ -297,16 +297,16 @@ def _import(
     )
     dest = ingest.incoming_dir() / f"{ULID()}-{name}"
     try:
-        if att and att.size and att.size > get_mail_settings().max_attachment_mb * 1024 * 1024:
+        ceiling = get_mail_settings().max_attachment_mb * 1024**2
+        if att and att.size and att.size > ceiling:
             row.status, row.reason = "skipped", "too_large"
-            return row.status
+            return "too_large"
         (conn.download_attachment(ref, att, dest) if att else conn.download_raw(ref, dest))
-        data = dest.read_bytes()
-        if len(data) > get_mail_settings().max_attachment_mb * 1024 * 1024:
-            dest.unlink()
+        row.size = dest.stat().st_size
+        if row.size > ceiling or (att and not fits(row.size, acc.attachment_under_mb)):
             row.status, row.reason = "skipped", "too_large"
-            return row.status
-        row.sha256, row.size = hashlib.sha256(data).hexdigest(), len(data)
+            return "too_large"
+        row.sha256 = hashlib.sha256(dest.read_bytes()).hexdigest()
         with db.session() as s:
             prior = s.scalar(
                 select(MailAttachment.document_id)

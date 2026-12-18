@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   FileUp,
+  HardDrive,
   LoaderCircle,
   ShieldAlert,
   TriangleAlert,
@@ -34,7 +35,13 @@ type Item = {
   key: string;
   name: string;
   state:
-    "uploading" | "staged" | "duplicate" | "stored" | "quarantined" | "failed";
+    | "uploading"
+    | "staged"
+    | "processing"
+    | "duplicate"
+    | "stored"
+    | "quarantined"
+    | "failed";
   id?: string;
   detail?: string;
 };
@@ -113,13 +120,22 @@ export function UploadPage() {
   // timer after every check, also when nothing changed yet.
   const [poll, setPoll] = useState(0);
   useEffect(() => {
-    const waiting = items.filter((item) => item.state === "staged" && item.id);
+    const waiting = items.filter(
+      (item) =>
+        (item.state === "staged" || item.state === "processing") && item.id,
+    );
     if (!waiting.length) return;
     const timer = setTimeout(async () => {
       for (const item of waiting) {
         const doc = await api<Detail>(`/api/documents/${item.id}`).catch(
           () => null,
         );
+        if (
+          doc &&
+          (doc.status === "processing" || doc.status === "staged") &&
+          doc.status !== item.state
+        )
+          update(item.key, { state: doc.status });
         if (doc?.status === "stored")
           update(item.key, { state: "stored", detail: doc.title || "" });
         if (doc?.status === "quarantined")
@@ -239,6 +255,12 @@ function Status({ item }: { item: Item }) {
         </Badge>
       );
     case "staged":
+      return (
+        <Badge tone="info" icon={HardDrive}>
+          Saved locally · queued for sync
+        </Badge>
+      );
+    case "processing":
       return (
         <Badge tone="info" icon={LoaderCircle}>
           Reading text…

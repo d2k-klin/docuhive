@@ -31,7 +31,9 @@ Mount the NAS share at `/srv/docuhive/vault` with systemd, and check it with `fi
 
 **No NAS?** Use a folder on a local disk instead. Ideally pick a second disk, not the system disk, and set `DOCUHIVE_VAULT_HOST_DIR` to it. The vault is the same plain folder tree either way: one folder per year and one per document, with the untouched original, the searchable PDF and `meta.json`. DocuHive writes each file once and never edits or deletes an original; trashed documents keep their files. **Storage health** shows the location and, on a Linux host, whether it is a network share or a local disk. With no second copy on a NAS, the [nightly backup](operations.md#nightly-backups) matters even more.
 
-DocuHive never switches storage on its own. When the configured storage is unavailable, new uploads wait in SSD staging, and they are stored once the storage is back. A silent switch to a local folder would split the archive in two.
+**Running on a laptop.** Register the vault while connected. Keep the database and `DOCUHIVE_STAGING_HOST_DIR` on the laptop’s persistent disk, separate from the vault. When away, leave the local mount point in place so Docker can start. New uploads and imported attachments wait on the laptop. Keep enough free space for them and protect the disk because it may hold the only copy.
+
+The worker retries deferred files every two minutes while running. After waking the laptop, reconnect the same writable vault. **Storage health** shows how many files are waiting. If Docker still sees an empty mount after the host reconnects, restart the API and workers with the share mounted. Never initialise a second vault in the empty mount point. Existing vault files still require the share to open or download.
 
 ## 3. Write the configuration
 
@@ -91,7 +93,7 @@ It asks for a password (at least 12 characters). Then register the mounted vault
 docker compose --env-file .env.production -f deploy/compose.yml run --rm api vault init
 ```
 
-This writes `_system/VAULT_ID` on the NAS and stores the same ID in the database. Uploads, the scanner folder and backups refuse to run against a vault with a missing or different ID, so an unmounted NAS can never be written to by mistake.
+This writes `_system/VAULT_ID` on the NAS and stores the same ID in the database. Vault writes, scanner pickup and backups require the matching ID. Uploads can still enter the local queue.
 
 Create an account for each household member the same way, without `--admin`. There is no sign-up page.
 

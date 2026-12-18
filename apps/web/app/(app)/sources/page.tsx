@@ -19,10 +19,10 @@ import {
   Skeleton,
   useApi,
 } from "@/components/intel/common";
-import { ConnectMailbox, type Connection, type Oauth } from "@/components/intel/ConnectMailbox";
+import { AttachmentLimit, validLimit, ConnectMailbox, type Connection, type Oauth } from "@/components/intel/ConnectMailbox";
 import { controlSm } from "@/lib/ui/control";
 
-type Account = { id: number; provider: "gmail" | "graph" | "imap"; address: string; display_name: string | null; status: string; last_sync_at: string | null };
+type Account = { id: number; attachment_under_mb: number | null; provider: "gmail" | "graph" | "imap"; address: string; display_name: string | null; status: string; last_sync_at: string | null };
 type Backfill = { id: number; account_id: number; date_from: string; date_to: string; status: string; scanned: number; candidates: number; imported: number; duplicates: number; errors: number; last_error: string | null };
 type Msg = { id: number; received_at: string; email_from: string | null; subject: string | null; status: string; reason: string | null; triage_confidence: number | null; attachments: { filename: string; status: string; document_id: string | null }[] };
 
@@ -56,6 +56,48 @@ function isoDaysAgo(years: number) {
   return d.toISOString().slice(0, 10);
 }
 
+
+function MailboxFilter({ account, onSaved }: { account: Account; onSaved: () => void }) {
+  const saved = account.attachment_under_mb?.toString() ?? "";
+  const [draft, setDraft] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
+  const value = draft ?? saved;
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy || !validLimit(value)) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await api(`/api/sources/accounts/${account.id}`, {
+        method: "PATCH",
+        json: { attachment_under_mb: value ? Number(value) : null },
+      });
+      setDraft(null);
+      onSaved();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <details className="w-full text-sm">
+      <summary className="cursor-pointer font-medium">
+        Attachment filter · {saved ? `Smaller than ${saved} MB` : "Server limit"}
+      </summary>
+      <form className="mt-3 space-y-3" onSubmit={save}>
+        <AttachmentLimit value={value} onChange={setDraft} disabled={busy} />
+        {failed && <p role="alert" className="text-danger">Couldn’t save the filter. Check your connection and try again.</p>}
+        <Button type="submit" disabled={busy || value === saved || !validLimit(value)}>
+          {busy ? "Saving…" : "Save filter"}
+        </Button>
+      </form>
+    </details>
+  );
+}
 
 function BackfillCard({ b, onChange, onError }: { b: Backfill; onChange: () => void; onError: (error: ApiError) => void }) {
   const act = (action: string) => api(`/api/sources/backfills/${b.id}/${action}`, { method: "POST" }).then(onChange).catch(onError);
@@ -166,6 +208,10 @@ function SourcesPage() {
                         </>
                       )}
                     </div>
+                    <MailboxFilter account={a} onSaved={() => {
+                      accounts.reload();
+                      setNotice(`Attachment filter saved for ${a.address}. Previously processed mail is unchanged.`);
+                    }} />
                   </li>
                 ))}
               </ul>
@@ -224,7 +270,7 @@ function SourcesPage() {
                     </span>
                   </summary>
                   <div className="mt-2 space-y-2 pl-4 text-sm">
-                    {m.reason && <p className="text-text-muted">Why: {m.reason.replace(/^prefilter:/, "rule: ")}</p>}
+                    {m.reason && <p className="text-text-muted">Why: {m.reason === "prefilter:attachment_size" ? "One or more attachments reached the size limit." : m.reason.replace(/^prefilter:/, "rule: ")}</p>}
                     {m.attachments.map((a, i) => (
                       <p key={i}>{a.document_id ? <Link className="hover:underline" href={`/documents/${a.document_id}`}>{a.filename}</Link> : a.filename} · {a.status}</p>
                     ))}

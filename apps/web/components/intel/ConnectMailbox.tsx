@@ -197,6 +197,41 @@ function OAuthHelp({
   );
 }
 
+export function AttachmentLimit({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Field
+      label="Import attachments smaller than (MB)"
+      help="Applies to each file in new mail and history imports. Leave blank to use the server limit."
+    >
+      <Input
+        inputMode="numeric"
+        placeholder="Server limit"
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={!validLimit(value)}
+      />
+      {!validLimit(value) && (
+        <span role="alert" className="block text-xs text-danger">
+          Enter a whole number from 1 to 1024 or clear the field.
+        </span>
+      )}
+    </Field>
+  );
+}
+
+export function validLimit(value: string) {
+  return value === "" || (/^[1-9]\d*$/.test(value) && Number(value) <= 1024);
+}
+
 export function ConnectMailbox({
   initial,
   oauth,
@@ -217,6 +252,7 @@ export function ConnectMailbox({
           ? initial
           : null,
   );
+  const [limit, setLimit] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [usePassword, setUsePassword] = React.useState(false);
@@ -338,6 +374,13 @@ export function ConnectMailbox({
               </Button>
             </div>
           )}
+          {(passwordForm || (signIn && oauth?.[signIn])) && (
+            <AttachmentLimit
+              value={limit}
+              onChange={setLimit}
+              disabled={busy}
+            />
+          )}
           {signIn && oauth === undefined ? (
             <Skeleton rows={2} />
           ) : signIn && oauth?.[signIn] && !usePassword ? (
@@ -347,9 +390,11 @@ export function ConnectMailbox({
                 allow DocuHive to read your email. Your password stays with your
                 provider.
               </p>
-              {ready && (
+              {ready && validLimit(limit) && (
                 <Button asChild>
-                  <a href={`/api/sources/oauth/${signIn}/start`}>
+                  <a
+                    href={`/api/sources/oauth/${signIn}/start${limit ? `?attachment_under_mb=${limit}` : ""}`}
+                  >
                     Continue with {signIn === "google" ? "Google" : "Microsoft"}
                   </a>
                 </Button>
@@ -384,7 +429,7 @@ export function ConnectMailbox({
               className="space-y-4"
               onSubmit={async (e) => {
                 e.preventDefault();
-                if (busy || !ready || !host) return;
+                if (busy || !ready || !host || !validLimit(limit)) return;
                 setBusy(true);
                 setError(null);
                 try {
@@ -394,6 +439,7 @@ export function ConnectMailbox({
                       method: "POST",
                       json: {
                         provider: "imap",
+                        attachment_under_mb: limit ? Number(limit) : null,
                         host,
                         port: Number(custom.port),
                         username: custom.username.trim() || email.trim(),
@@ -528,6 +574,7 @@ export function ConnectMailbox({
                     busy ||
                     !ready ||
                     !host ||
+                    !validLimit(limit) ||
                     (provider === "imap" && service?.oauth === "microsoft")
                   }
                 >

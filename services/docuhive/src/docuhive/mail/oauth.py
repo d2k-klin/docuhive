@@ -81,20 +81,25 @@ class _State:
     verifier: str
     label_on_import: bool
     expires: float
+    attachment_under_mb: int | None
 
 
 # ponytail: in-memory state store (one API process). Move to the DB if the API is scaled out.
 _STATES: dict[str, _State] = {}
 
 
-def start_url(name: str, user_id: int, label_on_import: bool = False) -> str:
+def start_url(
+    name: str, user_id: int, label_on_import: bool = False, attachment_under_mb: int | None = None
+) -> str:
     cid, _ = _client(name)
     ep = _endpoints(name)
     now = time.time()
     for k in [k for k, v in _STATES.items() if v.expires < now]:
         del _STATES[k]
     state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
-    _STATES[state] = _State(user_id, verifier, label_on_import, now + STATE_TTL_S)
+    _STATES[state] = _State(
+        user_id, verifier, label_on_import, now + STATE_TTL_S, attachment_under_mb
+    )
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=")
     scopes = ep["scopes"] + ([ep["modify"]] if label_on_import else [])
     return (
@@ -175,6 +180,8 @@ def callback(
                 owner_id=user_id, provider=provider, address=address.lower(), sync_cursor={}
             )
             s.add(acc)
+        if st.attachment_under_mb is not None:  # reconnect preserves the saved filter
+            acc.attachment_under_mb = st.attachment_under_mb
         acc.display_name = acc.display_name or display
         acc.enc_credentials, acc.status = blob, "active"
         acc.label_on_import = st.label_on_import

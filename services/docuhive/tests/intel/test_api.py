@@ -160,6 +160,7 @@ def test_connect_imap_tests_login_encrypts_and_starts_sync(
         "username": "archive@example.org",
         "password": "app-password",
         "folders": ["INBOX", "Receipts"],
+        "attachment_under_mb": 5,
     }
     response = client.post("/api/sources/accounts", json=body)
     assert response.status_code == 200
@@ -174,6 +175,19 @@ def test_connect_imap_tests_login_encrypts_and_starts_sync(
     assert job.payload == {"account_id": account["id"]} and job.queue == "mail"
     assert client.post("/api/sources/accounts", json=body).status_code == 409
     assert len(core.jobs.pending("mail.sync")) == 1
+    assert account["attachment_under_mb"] == 5
+    url = f"/api/sources/accounts/{account['id']}"
+    assert client.patch(url, json={"paused": True}).json()["attachment_under_mb"] == 5
+    for invalid in [0, -1, 1.5, True, 1025]:
+        assert client.patch(url, json={"attachment_under_mb": invalid}).status_code == 422
+    assert client.patch(url, json={"attachment_under_mb": 2}).is_success
+    assert client.get("/api/sources/accounts").json()["items"][0]["attachment_under_mb"] == 2
+    as_user(client, MEMBER)
+    assert client.patch(url, json={"attachment_under_mb": None}).status_code == 404
+    as_user(client, OWNER)
+    assert (
+        client.patch(url, json={"attachment_under_mb": None}).json()["attachment_under_mb"] is None
+    )
 
 
 def test_failed_imap_login_saves_nothing(client, core, configured_mail, monkeypatch):

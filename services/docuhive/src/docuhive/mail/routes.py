@@ -33,6 +33,7 @@ def _acc_out(a: MailAccount) -> dict:
         "last_sync_at": a.last_sync_at,
         "label_on_import": a.label_on_import,
         "default_shared": a.default_shared,
+        "attachment_under_mb": a.attachment_under_mb,
         "created_at": a.created_at,
     }
 
@@ -66,7 +67,11 @@ def list_accounts(user: User) -> dict:
     }
 
 
-class ImapIn(BaseModel):
+class AttachmentFilter(BaseModel):
+    attachment_under_mb: int | None = Field(default=None, ge=1, le=1024, strict=True)
+
+
+class ImapIn(AttachmentFilter):
     provider: str = "imap"
     host: str = Field(min_length=1)
     port: int = Field(default=993, ge=1, le=65535)
@@ -148,6 +153,7 @@ def create_imap(body: ImapIn, user: User) -> dict:
             address=address,
             enc_credentials=blob,
             default_shared=body.default_shared,
+            attachment_under_mb=body.attachment_under_mb,
             sync_cursor={},
         )
         s.add(a)
@@ -159,7 +165,7 @@ def create_imap(body: ImapIn, user: User) -> dict:
     return out
 
 
-class AccountPatch(BaseModel):
+class AccountPatch(AttachmentFilter):
     paused: bool | None = None
     label_on_import: bool | None = None
     default_shared: bool | None = None
@@ -170,6 +176,8 @@ class AccountPatch(BaseModel):
 def patch_account(account_id: int, body: AccountPatch, user: User) -> dict:
     with db.session() as s:
         a = _own(s, account_id, user)
+        if "attachment_under_mb" in body.model_fields_set:
+            a.attachment_under_mb = body.attachment_under_mb
         if body.paused is not None and a.status in ("active", "paused"):
             a.status = "paused" if body.paused else "active"
         for k in ("label_on_import", "default_shared", "display_name"):
@@ -192,11 +200,16 @@ def delete_account(account_id: int, user: User) -> dict:
 
 
 @router.get("/oauth/{provider}/start")
-def oauth_start(provider: str, user: User, label_on_import: bool = False) -> RedirectResponse:
+def oauth_start(
+    provider: str,
+    user: User,
+    label_on_import: bool = False,
+    attachment_under_mb: int | None = Query(None, ge=1, le=1024),
+) -> RedirectResponse:
     if provider not in ("google", "microsoft"):
         fail(404, "not_found", "Unknown provider")
     try:
-        url = oauth.start_url(provider, user.id, label_on_import)
+        url = oauth.start_url(provider, user.id, label_on_import, attachment_under_mb)
     except LookupError:
         # A full-page link, not an API call: send the person back with a readable reason.
         name = "Gmail" if provider == "google" else "Outlook"

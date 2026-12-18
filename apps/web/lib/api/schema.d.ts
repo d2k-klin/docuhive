@@ -2552,6 +2552,8 @@ export interface components {
         };
         /** AccountPatch */
         AccountPatch: {
+            /** Attachment Under Mb */
+            attachment_under_mb?: number | null;
             /** Paused */
             paused?: boolean | null;
             /** Label On Import */
@@ -3474,6 +3476,8 @@ export interface components {
         };
         /** ImapIn */
         ImapIn: {
+            /** Attachment Under Mb */
+            attachment_under_mb?: number | null;
             /**
              * Provider
              * @default imap
@@ -6190,6 +6194,7 @@ export interface operations {
         parameters: {
             query?: {
                 label_on_import?: boolean;
+                attachment_under_mb?: number | null;
             };
             header?: never;
             path: {

@@ -145,11 +145,12 @@ export function VaultHealth({
               <>
                 <dt className="text-text-muted">Waiting</dt>
                 <dd>
-                  {storage.waiting} uploads kept safe in local staging (
+                  {storage.waiting} {storage.waiting === 1 ? "file" : "files"}{" "}
+                  on this server (
                   <span className="break-all font-mono">
                     {storage.staging_location}
                   </span>
-                  ) until the storage accepts them
+                  ). Sync resumes automatically when storage is available.
                 </dd>
               </>
             )}

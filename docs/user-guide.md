@@ -62,7 +62,11 @@ Browser capture shares with the household by default. New uploads from the nativ
 | Scripts and Shortcuts | **API tokens** | Uploads from other tools; see [token upload](setup/mobile.md#personal-token-upload) |
 | Folders you already have | **Linked folders** (administrators) | Years of documents on the NAS: DocuHive reads and analyses them **where they are** and never moves, renames or changes them; new files are picked up every few minutes |
 
-On **Upload**, drop files on the page or choose them, and optionally set a category and tags. Your choices are locked against the AI. Each file then shows its progress, from **Waiting to be read…** and **Reading text…** to **Stored**. Scans can take several seconds per page.
+On **Upload**, drop files on the page or choose them, and optionally set a category and tags. Your choices are locked against the AI. Each file then shows its progress, from **Saved locally · queued for sync** and **Reading text…** to **Stored**. Scans can take several seconds per page.
+
+If you run DocuHive on a laptop, new files wait on its local disk while the vault is unavailable. You can close the browser. The worker resumes automatically once the laptop is awake and the same storage is writable. Keep your originals until you see **Stored**.
+
+To import only email attachments smaller than 5 MB, open **Sources → Mailboxes → Attachment filter**, enter **5** and choose **Save filter**. The limit applies to each file in new mail and history imports. See [email filters](setup/mail-accounts.md#5-connect-and-choose-what-to-import) for details.
 
 Three outcomes need you:
 

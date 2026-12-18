@@ -4,9 +4,10 @@ Use a disposable deployment and synthetic files. Confirm a recoverable backup fi
 
 1. Record the vault ID, document count and input checksums. Save a three-page phone capture
    and one scanner file. Disconnect the test NAS share for ten minutes.
-2. Submit another upload. Once core intake is integrated, it must be accepted into SSD
-   staging and remain staged/deferred while the NAS is unavailable. Capture shows queued
-   if API writers are unavailable. The archive banner must report unavailable storage.
+2. Upload a tagged file and submit a synthetic email attachment. Verify that both wait
+   on local disk in **Storage health**. Restart the worker while offline. After two minutes
+   the jobs should still be pending with no attempts spent. The archive banner must report
+   unavailable storage. Check that the local originals still match their checksums.
 3. Confirm scanner inputs are untouched; library sync creates nothing. A backup must fail
    before dumping or writing status into the bare mount point. Inspect that bare mount
    directory from the host without creating any file inside it.

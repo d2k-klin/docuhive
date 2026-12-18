@@ -51,6 +51,19 @@ For mailboxes such as GMX, Web.de or Fastmail, create an **app password** in you
 
 ## 5. Connect and choose what to import
 
+Set **Import attachments smaller than (MB)** when you connect a mailbox, or open
+**Sources → Mailboxes → Attachment filter**, enter a whole number and choose **Save filter**.
+Enter **5** to skip every attachment of 5 MB or more. Smaller files in the same message
+remain eligible under the other rules. DocuHive counts 1 MB as 1,048,576 bytes.
+Clearing the field and saving restores the server limit (`DOCUHIVE_MAIL_MAX_ATTACHMENT_MB`,
+50 MB by default). The server and upload limits always apply.
+
+The filter covers new mail and previously unseen messages in history imports. It leaves
+existing documents alone. To reconsider a skipped message, raise or clear the limit first,
+then select **Import anyway** in **Email activity**. A size exclusion also prevents saving
+the whole email with the excluded file inside. IMAP reads the full message to inspect its
+parts, so this filter controls which files enter the archive.
+
 After connecting:
 - **Rules:** the defaults skip newsletters, promotions, small logos and inline images. Your private overlay's `mail-rules.yaml` can allow or deny specific senders.
 - **Backfill:** pick a date range for older mail (for example "last 3 years"). Progress is shown, and you can pause, resume or cancel it. Running it again never imports duplicates.

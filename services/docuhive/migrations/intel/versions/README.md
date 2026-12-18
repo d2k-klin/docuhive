@@ -14,6 +14,8 @@
 | [`0006_chat.py`](0006_chat.py) | chat_sessions, chat_messages, analyses |
 | [`0007_notify.py`](0007_notify.py) | notification_channels (Fernet config) + notification_log |
 | [`0008_reminders.py`](0008_reminders.py) | reminders: one row per (document, fact, remind_on) |
+| [`0009_reminders_without_document.py`](0009_reminders_without_document.py) | Reminders without a document |
+| [`0010_mail_attachment_limit.py`](0010_mail_attachment_limit.py) | Optional size filter per mailbox |
 
 ## Extending
 

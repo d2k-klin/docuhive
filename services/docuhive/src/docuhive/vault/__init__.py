@@ -5,6 +5,7 @@ import os
 import re
 import time
 import uuid
+from contextlib import ExitStack, suppress
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -127,14 +128,14 @@ def check() -> VaultStatus:
     vault = root()
     try:
         found = (vault / "_system" / "VAULT_ID").read_text().strip()
-    except OSError:
+    except (OSError, UnicodeError):
         return VaultStatus(ok=False, reason="not_initialised")
     if _bound_id() != found:
         return VaultStatus(ok=False, reason="id_mismatch")
     if time.monotonic() - _probed.get(vault, -CHECK_TTL_S) >= CHECK_TTL_S:
         try:
-            write_atomic(vault / "_system" / ".probe", str(time.time()).encode())
-        except OSError:
+            write_bound(vault / "_system" / ".probe", str(time.time()).encode())
+        except VaultUnavailable:
             return VaultStatus(ok=False, reason="not_writable")
         _probed[vault] = time.monotonic()
     return VaultStatus(ok=True)
@@ -236,10 +237,46 @@ def sha256(path: Path) -> str:
 def write_atomic(path: Path, data: bytes | Path) -> str:
     """Write next to `path`, fsync, rename over it, then re-read to verify. Returns the sha256."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.tmp-{uuid.uuid4().hex}")
+    folder_fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        return _write_at(folder_fd, path.name, data)
+    finally:
+        os.close(folder_fd)
+
+
+def write_bound(path: Path, data: bytes | Path) -> str:
+    """Pin the verified mount for the entire write, even if the host remounts mid-copy."""
+    base = root()
+    relative = path.relative_to(base)
+    if ".." in relative.parts:
+        raise ValueError("Invalid vault path")
+    expected = _bound_id()
+    try:
+        with ExitStack() as stack:
+            folder = os.open(base, os.O_RDONLY | os.O_DIRECTORY)
+            stack.callback(os.close, folder)
+            marker = os.open("_system/VAULT_ID", os.O_RDONLY | os.O_NOFOLLOW, dir_fd=folder)
+            with os.fdopen(marker, "rb") as source:
+                if not expected or source.read(128).strip() != expected.encode():
+                    raise VaultUnavailable("id_mismatch")
+            for part in relative.parent.parts:
+                with suppress(FileExistsError):
+                    os.mkdir(part, dir_fd=folder)
+                folder = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=folder)
+                stack.callback(os.close, folder)
+            return _write_at(folder, relative.name, data)
+    except OSError as error:
+        _probed.pop(base, None)
+        raise VaultUnavailable("not_writable") from error
+
+
+def _write_at(folder: int, name: str, data: bytes | Path) -> str:
+    """Write, rename and verify relative to the same open directory."""
+    tmp = f"{name}.tmp-{uuid.uuid4().hex}"
     digest = hashlib.sha256()
     try:
-        with tmp.open("wb") as out:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666, dir_fd=folder)
+        with os.fdopen(fd, "wb") as out:
             if isinstance(data, Path):
                 with data.open("rb") as source:
                     for block in iter(lambda: source.read(1 << 20), b""):
@@ -250,18 +287,14 @@ def write_atomic(path: Path, data: bytes | Path) -> str:
                 out.write(data)
             out.flush()
             os.fsync(out.fileno())
-        os.replace(tmp, path)
-    finally:
-        tmp.unlink(missing_ok=True)
-    try:
-        directory = os.open(path.parent, os.O_RDONLY)
-        try:
-            os.fsync(directory)
-        finally:
-            os.close(directory)
-    except OSError:
-        pass  # SMB and some NAS mounts refuse a directory fsync
-    expected = digest.hexdigest()
-    if sha256(path) != expected:
-        raise OSError(f"Verification failed after writing {path.name}")
-    return expected
+        os.replace(tmp, name, src_dir_fd=folder, dst_dir_fd=folder)
+    except BaseException:
+        with suppress(OSError):
+            os.unlink(tmp, dir_fd=folder)
+        raise
+    with suppress(OSError):  # SMB and some NAS mounts refuse a directory fsync
+        os.fsync(folder)
+    with os.fdopen(os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=folder), "rb") as saved:
+        if hashlib.file_digest(saved, "sha256").digest() != digest.digest():
+            raise OSError(f"Verification failed after writing {name}")
+    return digest.hexdigest()

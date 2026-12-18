@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DocuHive",
-    "version": "0.12.1"
+    "version": "0.13.0"
   },
   "paths": {
     "/api/system/health": {
@@ -2297,6 +2297,24 @@
               "type": "boolean",
               "default": false,
               "title": "Label On Import"
+            }
+          },
+          {
+            "name": "attachment_under_mb",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 1024,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Attachment Under Mb"
             }
           }
         ],
@@ -7769,6 +7787,19 @@
       },
       "AccountPatch": {
         "properties": {
+          "attachment_under_mb": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1024.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attachment Under Mb"
+          },
           "paused": {
             "anyOf": [
               {
@@ -10230,6 +10261,19 @@
       },
       "ImapIn": {
         "properties": {
+          "attachment_under_mb": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1024.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attachment Under Mb"
+          },
           "provider": {
             "type": "string",
             "title": "Provider",

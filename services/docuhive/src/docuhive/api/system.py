@@ -170,7 +170,7 @@ def storage_info(user: Admin) -> StorageInfo:
     root = vault.root()
     try:
         vault_id: str | None = (root / "_system" / "VAULT_ID").read_text().strip()
-    except OSError:
+    except (OSError, UnicodeError):
         vault_id = None
     free: int | None = None
     total: int | None = None
@@ -343,7 +343,10 @@ def setup_status(user: Annotated[CurrentUser, Depends(current_user)]) -> list[Se
             status="ok" if vault_ok else "error",
             message="Your archive storage is connected."
             if vault_ok
-            else "Storage is unavailable. New uploads stay in staging until it returns.",
+            else (
+                "Storage is unavailable. New files stay on this server and sync automatically "
+                "when storage reconnects."
+            ),
             action_label="Check storage",
             action_href="/settings/storage",
             help_doc="docs/setup/nas-wd-ex2-ultra.md",
