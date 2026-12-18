@@ -661,3 +661,15 @@ def test_backfill_progress_only_counts_owned_imports(core, mailbox, monkeypatch)
     assert row["provider"] == "imap" and row["work"] == counts
     assert list_backfills(member, mailbox.account_id)["items"] == []
     assert calls == [[bid], []]
+
+
+def test_imap_history_end_is_exclusive_but_live_sync_includes_today():
+    server = FakeIMAP("h", 993)
+    imap = Imap("h", 993, "u", "p", factory=lambda h, p: server)
+    start = datetime(2024, 2, 29, tzinfo=UTC)
+    # A single day ending at midnight must not fetch the next day's mail.
+    imap.list_range(start, datetime(2024, 3, 1, tzinfo=UTC), None)
+    imap.list_range(start, datetime(2024, 3, 1, 10, tzinfo=UTC), None)
+    searches = [c for c in server.log if c[0] == "SEARCH"]
+    assert searches[0][2:] == ("SINCE", "29-Feb-2024", "BEFORE", "01-Mar-2024")
+    assert searches[1][-1] == "02-Mar-2024"
