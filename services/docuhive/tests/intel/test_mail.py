@@ -629,3 +629,35 @@ def test_invalid_attachment_cannot_be_archived_as_message(core, mailbox, fake):
     core.jobs.run({"mail.sync", "mail.process"})
     assert not core.ingest.submitted
     assert core.rows("mail_messages")[0]["status"] == "prefiltered_out"
+
+
+def test_backfill_progress_only_counts_owned_imports(core, mailbox, monkeypatch):
+    from docuhive import jobs as queue
+    from docuhive.contracts import CurrentUser
+    from docuhive.mail.routes import list_backfills
+
+    with core.session() as s:
+        b = Backfill(
+            account_id=mailbox.account_id,
+            date_from=SINCE.date(),
+            date_to=UNTIL.date(),
+            scanned=5,
+            candidates=3,
+        )
+        s.add(b)
+        s.flush()
+        bid = b.id
+    counts = {"done": 1, "running": 1, "pending": 1}
+    calls = []
+
+    def scoped(session, ids):
+        calls.append(ids)
+        return {bid: counts} if bid in ids else {}
+
+    monkeypatch.setattr(queue, "backfill_counts", scoped)
+    owner = CurrentUser(id=1, username="owner", role="admin")
+    member = CurrentUser(id=2, username="member", role="member")
+    row = list_backfills(owner)["items"][0]
+    assert row["provider"] == "imap" and row["work"] == counts
+    assert list_backfills(member, mailbox.account_id)["items"] == []
+    assert calls == [[bid], []]

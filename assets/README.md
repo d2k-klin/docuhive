@@ -6,6 +6,7 @@
 
 | Path | What it is |
 | --- | --- |
+| [invoice-lookup.svg](invoice-lookup.svg) | Illustrated example of an invoice lookup with a fictional amount and a source link |
 | [brand/](brand/README.md) | The Mr.D mascot files, under their own licence |
 | [screenshots/](screenshots/README.md) | Reviewed app screenshots and how to refresh them |
 | [docuhive-system-architecture.svg](docuhive-system-architecture.svg) | Editable system map for the technical blog; dashed amber outlines mark incomplete parts |

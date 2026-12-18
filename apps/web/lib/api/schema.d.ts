@@ -1640,6 +1640,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Archive Activity
+         * @description Expose counts, never payloads, notes, filenames or the worker's error text.
+         */
+        get: operations["archive_activity_api_documents_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/overview": {
         parameters: {
             query?: never;
@@ -2630,6 +2650,19 @@ export interface components {
             applied: string[];
             /** Skipped Manual */
             skipped_manual: string[];
+        };
+        /** ArchiveActivity */
+        ArchiveActivity: {
+            /** Stages */
+            stages: components["schemas"]["WorkStage"][];
+            /** Stored */
+            stored: number;
+            /** Covered */
+            covered: number | null;
+            /** Target */
+            target: string | null;
+            /** Verified At */
+            verified_at: string | null;
         };
         /** ArchiveOverview */
         ArchiveOverview: {
@@ -4565,6 +4598,21 @@ export interface components {
             name: string;
             /** Documents */
             documents: number;
+        };
+        /** WorkStage */
+        WorkStage: {
+            /** Kind */
+            kind: string;
+            /** Finished */
+            finished: number;
+            /** Running */
+            running: number;
+            /** Queued */
+            queued: number;
+            /** Waiting */
+            waiting: number;
+            /** Failed */
+            failed: number;
         };
         /** YearReview */
         YearReview: {
@@ -8114,6 +8162,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_activity_api_documents_activity_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveActivity"];
                 };
             };
         };

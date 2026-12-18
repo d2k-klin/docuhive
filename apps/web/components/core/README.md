@@ -6,6 +6,7 @@
 
 | Path | What it is |
 | --- | --- |
+| [`live-progress.tsx`](live-progress.tsx) | Dashboard task counts, mail progress and verified backup coverage |
 | [`archive-art.tsx`](archive-art.tsx) | Shared DocuHive mark and archive illustration for sign-in and the dashboard |
 | [`archive-overview.tsx`](archive-overview.tsx) | Daily activity, queue counts and links to recent documents |
 | [`navigation.tsx`](navigation.tsx) | Grouped sidebar and phone menu with current page, pinned views and plugins |

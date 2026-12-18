@@ -4,6 +4,17 @@ Changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and SemV
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-18
+
+### Added
+
+- The dashboard now shows [live progress](docs/user-guide.md#live-progress) for mailbox imports, OCR, sorting, extraction, search indexing and verified backups. Counts distinguish running tasks from queued work.
+- Sources shows how many discovered messages have been checked, including checks that continue after a mailbox scan ends.
+
+### Changed
+
+- The repository overview now includes an illustrated invoice lookup, light and dark dashboard previews, and direct links to installation, upgrades and the current release.
+
 ## [0.14.1] - 2026-12-18
 
 ### Fixed

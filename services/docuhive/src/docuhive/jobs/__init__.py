@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, NoReturn
 
-from sqlalchemy import select, text, update
+from sqlalchemy import String, cast, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -68,6 +68,21 @@ class Periodic:
 
 HANDLERS: dict[str, Handler] = {}
 PERIODICS: dict[str, Periodic] = {}
+
+
+def backfill_counts(db: Session, ids: list[int]) -> dict[int, dict[str, int]]:
+    """Only callers that have checked ownership supply these import IDs."""
+    if not ids:
+        return {}
+    key = cast(Job.payload["backfill_id"].as_string(), String)
+    counts: dict[int, dict[str, int]] = {}
+    for bid, status, count in db.execute(
+        select(key, Job.status, func.count())
+        .where(Job.kind == "mail.process", key.in_([str(i) for i in ids]))
+        .group_by(key, Job.status)
+    ):
+        counts.setdefault(int(bid), {})[status] = count
+    return counts
 
 
 def document_jobs(document_ids: list[str]) -> list[dict]:

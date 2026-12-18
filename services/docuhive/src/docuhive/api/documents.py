@@ -25,11 +25,12 @@ from docuhive.contracts import (
     SearchFilters,
     SourceKind,
 )
-from docuhive.db.models import AuditLog, Correspondent, Document, DocumentTag, Note, Tag
+from docuhive.db.models import AuditLog, Correspondent, Document, DocumentTag, Job, Note, Tag
 from docuhive.documents.holds import Held, check
 from docuhive.documents.organized import Collection, organize
 from docuhive.documents.year_review import YearReview, year_review
 from docuhive.ingest.process import retry
+from docuhive.vault.backup import inventory
 from docuhive.vault.meta import queue, write_or_queue
 
 from .views import DocumentPage, DocumentRow, document_page, problem
@@ -302,6 +303,74 @@ def annual_review(
     if year > today.year:
         raise problem(422, "future_year", "Choose this year or an earlier one.")
     return year_review(user, year, zone, today)
+
+
+class WorkStage(BaseModel):
+    kind: str
+    finished: int
+    running: int
+    queued: int
+    waiting: int
+    failed: int
+
+
+class ArchiveActivity(BaseModel):
+    stages: list[WorkStage]
+    stored: int
+    covered: int | None
+    target: str | None
+    verified_at: datetime | None
+
+
+@router.get("/documents/activity")
+def archive_activity(user: UserDependency) -> ArchiveActivity:
+    """Expose counts, never payloads, notes, filenames or the worker's error text."""
+    now = datetime.now(UTC)
+    visible = auth.visible_docs(user)
+    index = inventory()
+    with db.session() as session:
+        queued = Job.status == "pending"
+        stages = [
+            WorkStage.model_validate(row)
+            for row in session.execute(
+                select(
+                    Job.kind,
+                    func.count().filter(Job.status == "done").label("finished"),
+                    func.count().filter(Job.status == "running").label("running"),
+                    func.count().filter(queued, Job.run_after <= now).label("queued"),
+                    func.count().filter(queued, Job.run_after > now).label("waiting"),
+                    func.count().filter(Job.status == "dead").label("failed"),
+                )
+                .join(Document, Document.id == Job.payload["document_id"].as_string())
+                .where(
+                    visible,
+                    Job.kind.in_(("ingest.process", "ai.classify", "ai.extract", "index.embed")),
+                    (Job.finished_at >= now - timedelta(days=1))
+                    | Job.status.in_(("running", "pending")),
+                )
+                .group_by(Job.kind)
+                .order_by(Job.kind)
+            ).mappings()
+        ]
+        stored = [visible, Document.status == "stored"]
+        covered: int | None
+        if index:
+            total = covered = 0
+            for doc_id, digest in session.execute(
+                select(Document.id, Document.sha256).where(*stored)
+            ):
+                total += 1
+                covered += int(index.covers(doc_id, digest))
+        else:
+            total = session.scalar(select(func.count(Document.id)).where(*stored)) or 0
+            covered = None
+    return ArchiveActivity(
+        stages=stages,
+        stored=total,
+        covered=covered,
+        target=index.target if index else None,
+        verified_at=index.verified_at if index else None,
+    )
 
 
 @router.get("/documents/overview")

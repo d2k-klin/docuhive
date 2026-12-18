@@ -4,6 +4,7 @@ import { Search, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArchiveArt } from "@/components/core/archive-art";
+import { LiveProgress } from "@/components/core/live-progress";
 import { ArchiveOverview } from "@/components/core/archive-overview";
 import { SetupChecklist } from "@/components/core/setup-checklist";
 import { IntelDashboardWidgets } from "@/components/intel/DashboardWidgets";
@@ -50,6 +51,7 @@ export default function Home() {
         </div>
       </header>
       <SetupChecklist />
+      <LiveProgress />
       <ArchiveOverview />
       <div className="grid gap-4 lg:grid-cols-3">
         <IntelDashboardWidgets />

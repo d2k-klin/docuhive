@@ -1,6 +1,10 @@
 # `docs`
 
-**Overview.** Everything you need to use, understand and extend DocuHive, beyond the [README](../README.md), which stays a short overview. Start with the guide that matches what you're doing.
+[Home](../README.md) · [Install](setup/installation.md) · [User guide](user-guide.md) · [Development](setup/development.md) · [Upgrade](setup/operations.md#upgrade-and-roll-back)
+
+New here? [Try a sample insurance renewal](user-guide.md#try-the-renewal-example).
+Already importing files? [Read the progress bars](user-guide.md#live-progress) or
+[check your backups](setup/operations.md#per-document-backup-coverage).
 
 ## Using DocuHive
 

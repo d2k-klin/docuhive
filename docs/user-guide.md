@@ -31,6 +31,14 @@ At your next login, enter your password first. Then use a fresh authenticator co
 
 To turn it off, open the same setting, confirm your password and supply a fresh code. To replace a lost phone, use one recovery code to sign in and a different one to turn off the old authenticator. Set up the new one and save the new recovery codes. Changing a password alone does not remove this protection.
 
+## Live progress
+
+The **Dashboard** shows work in progress. While this page is open and active, counts refresh about every ten seconds during processing and every minute when idle.
+
+- **Mail** counts messages checked out of newly discovered candidates. The total can grow when the next batch arrives. The number scanned also includes mail seen before. Skipped messages count as checked. An import can produce several documents. Open **Manage imports** for each mailbox, its filters and pause controls. After scanning ends, **Finishing checks** means messages remain in the queue.
+- **Reading files and OCR**, **Sorting documents**, **Extracting details** and **Updating search** count finished tasks out of active tasks and those finished in the last 24 hours. Some files skip a stage. A finished task may still need a decision in **Review** or a password in **Quarantine**.
+- **Verified originals** counts visible files matching the last verified backup by ID and checksum. The time shown is the snapshot verification time. A new local file stays outside that count until the host verifies another backup. Without a verified inventory, the bar stays hidden.
+
 ## Your dashboard
 
 Choose **Dashboard** or the DocuHive logo to return home. On a phone, open the menu at the top right to reach all pages, pinned views and plugins.
