@@ -10,7 +10,14 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
-from docuhive.mail.base import AttachmentMeta, MailMessage, MsgRef, snippet, strip_html
+from docuhive.mail.base import (
+    AttachmentMeta,
+    MailMessage,
+    MsgRef,
+    embedded_image,
+    snippet,
+    strip_html,
+)
 
 
 def parse(
@@ -18,13 +25,19 @@ def parse(
 ) -> tuple[MailMessage, list[EmailMessage]]:
     """Parse an RFC 822 message. Attachment ids are their index in the walk order."""
     msg: EmailMessage = email.message_from_bytes(raw, policy=email.policy.default)  # type: ignore[assignment]
+    html = msg.get_body(("html",))
+    body_html = html.get_content() if html else ""
     parts = list(msg.walk())
     atts = []
     for i, part in enumerate(parts):
         name = part.get_filename()
         if name and not part.is_multipart():
             payload = part.get_payload(decode=True) or b""
-            inline = (part.get_content_disposition() == "inline") and bool(part.get("Content-ID"))
+            disposition = part.get_content_disposition()
+            inline = disposition == "inline" or (
+                part.get_content_maintype() == "image"
+                and embedded_image(disposition, part.get("Content-ID"), body_html)
+            )
             atts.append(
                 AttachmentMeta(
                     provider_att_id=str(i),
@@ -35,8 +48,7 @@ def parse(
                 )
             )
     plain = msg.get_body(("plain",))
-    html = msg.get_body(("html",))
-    text = plain.get_content() if plain else strip_html(html.get_content()) if html else ""
+    text = plain.get_content() if plain else strip_html(body_html)
     try:
         received = parsedate_to_datetime(msg["Date"]) if msg["Date"] else ref.received_at
     except (TypeError, ValueError):

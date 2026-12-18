@@ -1,7 +1,9 @@
 """Deterministic mail rules (mail-rules.yaml) before the triage agent: skip | triage | import."""
 
+import re
 from email.utils import parseaddr
 from fnmatch import fnmatch
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel
@@ -49,15 +51,28 @@ def fits(size: int | None, under_mb: int | None) -> bool:
     return under_mb is None or size is None or size < under_mb * 1024**2
 
 
+_ARTWORK = re.compile(
+    r"(?:^|[_. -])(?:previews?|thumb(?:nail)?s?|logos?|banners?|icons?|"
+    r"signature|spacer|tracking|pixel|image00)\d*(?:[_. -]|$)",
+    re.I,
+)
+
+
+def artwork(a: AttachmentMeta) -> bool:
+    return (a.mime or "").lower().startswith("image/") and (
+        a.inline or bool(_ARTWORK.search(Path(a.filename).stem))
+    )
+
+
 def candidates(attachments: list[AttachmentMeta], r: Rules) -> list[AttachmentMeta]:
     out = []
     for a in attachments:
         mime = (a.mime or "").lower()
-        if a.kind == "itemAttachment" or mime not in r.attachment_mime_allow:
+        if a.kind not in ("file", "fileAttachment") or mime not in r.attachment_mime_allow:
             continue
         if a.size is not None and a.size < r.min_attachment_kb * 1024:
             continue
-        if r.skip_inline_images and a.inline and mime.startswith("image/"):
+        if r.skip_inline_images and artwork(a):
             continue
         out.append(a)
     return out
@@ -74,7 +89,13 @@ def prefilter(
     filtered = len(eligible) != len(m.attachments)
     cands = candidates(eligible, r)
     if force and not cands:
-        cands = [a for a in eligible if not a.inline and a.kind != "itemAttachment"]
+        cands = [
+            a
+            for a in eligible
+            if not a.inline and not artwork(a) and a.kind in ("file", "fileAttachment")
+        ]
+    if m.attachments and not cands and not filtered and any(artwork(a) for a in eligible):
+        return PrefilterResult(decision="skip", reason="prefilter:no_attachment")
     if filtered and not cands:
         return PrefilterResult(decision="skip", reason="prefilter:attachment_size")
     archive_body = _match(addr, r.body_archive_senders) or (force and not cands)

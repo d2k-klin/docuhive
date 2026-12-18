@@ -14,6 +14,7 @@ from docuhive import db, kb
 from docuhive.auth import current_user
 from docuhive.contracts import CurrentUser, SearchFilters
 from docuhive.db.models import Correspondent, Document, DocumentTag, SavedView, Tag
+from docuhive.vault.backup import inventory
 
 from .knowledge import FilterScope
 
@@ -54,6 +55,8 @@ class DocumentRow(BaseModel):
     correspondent: str | None
     tags: list[str]
     added_at: datetime
+    backup_target: str | None = None
+    backed_up: bool | None = None
 
 
 class DocumentPage(BaseModel):
@@ -85,6 +88,7 @@ def find(session: Session, user: CurrentUser, view_id: int, *, owner: bool = Fal
 def document_page(
     user: CurrentUser, filters: SearchFilters, limit: int, offset: int
 ) -> DocumentPage:
+    index = inventory()
     scope = kb.document_scope(user, filters).subquery()
     with db.session() as session:
         total = session.scalar(select(func.count()).select_from(scope)) or 0
@@ -97,6 +101,7 @@ def document_page(
                 Document.document_type,
                 Correspondent.name,
                 Document.added_at,
+                Document.sha256,
             )
             .outerjoin(Correspondent, Correspondent.id == Document.correspondent_id)
             .where(Document.id.in_(select(scope.c.id)))
@@ -126,6 +131,8 @@ def document_page(
                 correspondent=r[5],
                 tags=tags.get(r[0], []),
                 added_at=r[6],
+                backup_target=index.target if index else None,
+                backed_up=index.covers(r[0], r[7]) if index else None,
             )
             for r in rows
         ],

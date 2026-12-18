@@ -211,3 +211,9 @@ Plan: [archive tools](../shared/archive-tools.md). Core revision `0003_archive_t
 - Tested missing, invalid and wrong vault markers, an interrupted copy and a write failure with synthetic files. The PostgreSQL restart test submitted an email-source file while the vault directory was disconnected, confirmed zero attempts spent, then used a fresh process to store and checksum the file after reconnection with one stored event. The test advanced the next retry time. A physical NAS outage and laptop sleep drill remain pending.
 - Six authenticated upload status checks passed with synthetic responses across 375, 768 and 1280 pixels in light and dark. The production web build, 10 web unit tests, 12 standard UI checks, 30 capture checks and worker OCR smoke test passed. The standard UI run skipped 108 account-dependent cases. The focused run used an isolated login for 42 checks including Sources, upload states and control alignment.
 - Final regression run passed 608 non-integration Python tests and 19 PostgreSQL integration tests for migration, ingestion and job handling. Ruff, mypy, ESLint, TypeScript and documentation links passed.
+
+## Document organization and import recovery (2026-12-18)
+
+- Added issuer and month views, scoped PDF excerpts, pending suggestions and verified original coverage. The inventory is optional and matched against the registered vault and original hashes.
+- Passed 615 offline Python tests, Ruff, mypy, ESLint, TypeScript, 10 web unit tests and six synthetic invoice and backup browser checks with axe across three widths and two color schemes.
+- An isolated worker preserved signed PDF bytes and extracted text. Four simultaneous synthetic triage requests completed through a local Ollama model. No schema change is required.

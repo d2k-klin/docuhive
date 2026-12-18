@@ -14,6 +14,7 @@ from collections.abc import AsyncIterator, Callable
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass
+from types import SimpleNamespace
 from typing import Any
 
 from pydantic import BaseModel
@@ -46,6 +47,7 @@ SYSTEM = (
 )
 BACKOFF_S = 0.5  # provider error backoff base; tests set it to 0
 _POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="harness")
+_LOCAL = ThreadPoolExecutor(max_workers=1, thread_name_prefix="local-inference")
 
 
 class AIDisabled(Exception):
@@ -83,7 +85,9 @@ def _usage(result: Any) -> tuple[int | None, int | None]:
 MAX_TURNS = 4  # model calls per structured attempt
 
 
-def _invoke[T: BaseModel](route: Route, prompt: str, output: type[T], timeout_s: float) -> Any:
+def _invoke[T: BaseModel](
+    route: Route, prompt: str, output: type[T], timeout_s: float, *, task: str
+) -> Any:
     from strands import Agent
     from strands.hooks import BeforeModelCallEvent
 
@@ -100,8 +104,36 @@ def _invoke[T: BaseModel](route: Route, prompt: str, output: type[T], timeout_s:
             event.cancel = "Stopped: the answer did not fit the schema."
 
     agent = Agent(
-        model=router.model_for(route), system_prompt=SYSTEM, callback_handler=None, hooks=[cap]
+        model=router.structured_model(route, task),
+        system_prompt=SYSTEM,
+        callback_handler=None,
+        hooks=[cap],
     )
+    if router.single_flight(route):
+        # Queue before starting the deadline. Cancel the actual async stream on timeout
+        # so a retry cannot stack behind its own abandoned generation.
+        async def generate() -> Any:
+            try:
+                async with asyncio.timeout(timeout_s):
+                    if task == "triage":
+                        # Constrain small local models to the schema in one generation.
+                        async for event in agent.model.structured_output(
+                            output,
+                            [{"role": "user", "content": [{"text": prompt}]}],
+                            system_prompt="Return only the requested JSON using the supplied data.",
+                        ):
+                            if "output" in event:
+                                return SimpleNamespace(structured_output=event["output"])
+                        raise ValueError("No structured output returned")
+                    return await agent.invoke_async(
+                        prompt, structured_output_model=output, cancel_signal=cancel
+                    )
+            except TimeoutError:
+                cancel.set()
+                raise TimeoutError(f"no answer within {timeout_s:.0f}s") from None
+
+        return _LOCAL.submit(lambda: asyncio.run(generate())).result()
+
     future = _POOL.submit(agent, prompt, structured_output_model=output, cancel_signal=cancel)
     try:
         return future.result(timeout=timeout_s)
@@ -184,7 +216,7 @@ def run_structured[T: BaseModel](
         while failures <= cfg.limits.retries:
             t0 = time.monotonic()
             try:
-                result = _invoke(route, prompt, output, timeout_s)
+                result = _invoke(route, prompt, output, timeout_s, task=task)
                 value = result.structured_output
                 if value is None:
                     raise ValueError("no structured output returned")

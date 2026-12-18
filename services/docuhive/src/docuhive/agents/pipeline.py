@@ -49,7 +49,8 @@ def enqueue_doc(kind: str, doc_id: str, **extra: Any) -> int:
 def guarded(doc_id: str, ctx: Any, fn: Callable[..., dict], *args: Any) -> dict | None:
     """Run an AI step; map harness outcomes to queue behaviour. None = step did not complete."""
     try:
-        return fn(*args)
+        with jobs.keepalive(ctx):
+            return fn(*args)
     except AIDisabled:
         ctx.log.info("AI disabled; skipping %s", doc_id)
     except NoAllowedRoute as e:

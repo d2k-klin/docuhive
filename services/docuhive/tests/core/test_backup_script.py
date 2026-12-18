@@ -252,3 +252,19 @@ def test_options_shape_the_run_and_extras_stay_inside_their_folders(
     calls.clear()
     backup.backup(datetime(2026, 11, 3, tzinfo=UTC))
     assert not any("forget" in c for c in calls)
+
+
+def test_inventory_uses_only_restored_originals(tmp_path):
+    import hashlib
+
+    folder = tmp_path / "2026" / "example"
+    folder.mkdir(parents=True)
+    (folder / "archive.pdf").write_bytes(b"derived")
+    assert backup.restored_hashes(tmp_path) == {}
+    (folder / "original.pdf").write_bytes(b"one")
+    first = hashlib.sha256(b"one").hexdigest()
+    assert backup.restored_hashes(tmp_path) == {"example": first}
+    (folder / "original-10.jpg").write_bytes(b"two")
+    (folder / "original-2.jpg").write_bytes(b"one")
+    expected = hashlib.sha256((first + hashlib.sha256(b"two").hexdigest()).encode()).hexdigest()
+    assert backup.restored_hashes(tmp_path) == {"example": expected}

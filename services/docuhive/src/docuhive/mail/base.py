@@ -54,6 +54,14 @@ class Connector(Protocol):
     def mark_imported(self, ref: MsgRef) -> None: ...
 
 
+def embedded_image(disposition: str | None, content_id: str | None, html: str) -> bool:
+    """A real attachment may have a Content-ID without being used in the email body."""
+    if disposition != "attachment":
+        return True
+    cid = (content_id or "").strip("<>").lower()
+    return bool(cid and f"cid:{cid}" in html.lower())
+
+
 def strip_html(html: str) -> str:
     import re
     from html import unescape

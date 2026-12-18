@@ -112,6 +112,20 @@ def test_graph_paging_skips_deleted_item_attachment_and_large_value(tmp_path):
     assert [a.filename for a in prefilter(m, r).candidate_attachments] == ["Police-2026.pdf"]
 
 
+def invoice_pdf(label: str) -> bytes:
+    from io import BytesIO
+
+    import pikepdf
+
+    out = BytesIO()
+    with pikepdf.new() as pdf:
+        page = pdf.add_blank_page()
+        page.Contents = pdf.make_stream(b"0 0 42 42 re f\n" + b"% padding\n" * 2000)
+        pdf.docinfo["/Title"] = label
+        pdf.save(out, compress_streams=False, force_version="1.4")
+    return out.getvalue()
+
+
 def make_eml(subject="Rechnung", sender="shop@example.org", pdf=True) -> bytes:
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = sender, "me@example.org", subject
@@ -120,7 +134,7 @@ def make_eml(subject="Rechnung", sender="shop@example.org", pdf=True) -> bytes:
     msg.set_content("Ihre Rechnung im Anhang.")
     if pdf:
         msg.add_attachment(
-            b"%PDF-1.4 " + subject.encode() * 20000,
+            invoice_pdf(subject),
             maintype="application",
             subtype="pdf",
             filename=f"{subject}.pdf",
@@ -397,9 +411,7 @@ def test_partial_attachment_selection(core, mailbox, fake):
     two["From"], two["Subject"], two["Message-ID"] = "a@b.example", "Two", "<two@x>"
     two.set_content("two files")
     for name in ("invoice.pdf", "agb.pdf"):
-        two.add_attachment(
-            b"%PDF " + name.encode() * 5000, maintype="application", subtype="pdf", filename=name
-        )
+        two.add_attachment(invoice_pdf(name), maintype="application", subtype="pdf", filename=name)
     mailbox.messages = {"9": two.as_bytes()}
     fake(
         outputs={
@@ -473,7 +485,9 @@ def test_stored_event_updates_attachment_status(core, mailbox):
     doc_id = core.ingest.submitted[0][0]
     from docuhive.mail import ledger
 
+    ledger.on_document(doc_id, "quarantined", "processing_failed:DigitalSignatureError")
     ledger.on_document(doc_id, "stored")
+    ledger.on_document(doc_id, "quarantined", "stale event")
     assert core.rows("mail_attachments", document_id=doc_id)[0]["status"] == "stored"
 
 
@@ -557,3 +571,61 @@ def test_oauth_filter_saved_before_first_sync_and_preserved_on_reconnect(
         start = oauth.start_url("google", user_id=1, attachment_under_mb=value)
         oauth.callback("google", "code", httpx.URL(start).params["state"], user_id=1)
         assert core.rows("mail_accounts")[0]["attachment_under_mb"] == 5
+
+
+def test_previews_and_cid_images_do_not_hide_a_real_attachment():
+    from docuhive.mail.imap import parse
+
+    mail = EmailMessage()
+    mail.set_content('<img src="cid:hero">', subtype="html")
+    for name, cid, disposition in [
+        ("scan.png", "real", "attachment"),
+        ("graphic.png", "hero", "attachment"),
+        ("bill-preview.png", None, "attachment"),
+        ("graphic2.png", None, "inline"),
+    ]:
+        mail.add_attachment(
+            b"x" * 40000,
+            maintype="image",
+            subtype="png",
+            filename=name,
+            disposition=disposition,
+            cid=cid,
+        )
+    message, _ = parse(mail.as_bytes(), MsgRef("1", SINCE))
+    assert [a.filename for a in prefilter(message, RULES).candidate_attachments] == ["scan.png"]
+    message.attachments.pop(0)
+    assert prefilter(message, RULES, force=True).decision == "skip"
+
+
+def test_attachment_content_must_be_real(tmp_path):
+    from docuhive.ingest.detect import valid_attachment
+    from PIL import Image, ImageDraw
+
+    path = tmp_path / "scan.png"
+    path.write_text("not an image")
+    assert not valid_attachment(path, "image/png")
+    for w, h, expected in [(180, 120, False), (800, 1100, True)]:
+        image = Image.new("RGB", (w, h), "white")
+        image.save(path)
+        assert not valid_attachment(path, "image/png")
+        ImageDraw.Draw(image).rectangle((20, 20, 110, 110), fill="black")
+        image.save(path)
+        assert valid_attachment(path, "image/png") is expected
+    assert not valid_attachment(path, "application/pdf")
+    path.write_bytes(invoice_pdf("good"))
+    assert valid_attachment(path, "application/pdf")
+
+
+def test_invalid_attachment_cannot_be_archived_as_message(core, mailbox, fake):
+    mail = EmailMessage()
+    mail.set_content("See attachment")
+    mail.add_attachment(
+        b"not an image" * 3000, maintype="image", subtype="png", filename="scan.png"
+    )
+    mailbox.messages = {"1": mail.as_bytes()}
+    fake(outputs={"*": {"archive": True, "archive_body": True, "confidence": 0.95}})
+    core.jobs.enqueue("mail.sync", {"account_id": mailbox.account_id})
+    core.jobs.run({"mail.sync", "mail.process"})
+    assert not core.ingest.submitted
+    assert core.rows("mail_messages")[0]["status"] == "prefiltered_out"

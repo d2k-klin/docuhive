@@ -75,3 +75,9 @@ and [advisory locks](https://www.postgresql.org/docs/16/explicit-locking.html#AD
 The [progress endpoint](../../services/docuhive/src/docuhive/ai/progress.py) combines the latest document jobs with AI runs and pending review items. A new queued re-run takes precedence over an older successful run. The UI polls while work is active, then slows down after completion. Status responses are scoped to documents the caller can see; they exclude job payloads and internal error strings.
 
 A completed model run is not proof that its category was applied. Progress shows an unapplied suggestion separately and keeps the result in review until the existing approval policy applies it.
+
+## Timing local inference
+
+On a single local Ollama device, several simultaneous workers can exhaust a deadline waiting for earlier requests. The worker now queues structured calls before starting the model timeout and renews each job lease while it waits. A timed-out stream is cancelled before the next request starts. Mail triage uses one schema-constrained response through the Strands model. Classification and extraction keep the agent loop.
+
+To reproduce the queue behavior offline, run the local concurrency test in `services/docuhive/tests/intel/test_ai_layer.py`. Check the number of active generations as well as successful results. Recorded job latency includes queue time, so it can exceed a single generation deadline.

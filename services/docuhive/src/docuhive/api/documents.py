@@ -27,6 +27,7 @@ from docuhive.contracts import (
 )
 from docuhive.db.models import AuditLog, Correspondent, Document, DocumentTag, Note, Tag
 from docuhive.documents.holds import Held, check
+from docuhive.documents.organized import Collection, organize
 from docuhive.documents.year_review import YearReview, year_review
 from docuhive.ingest.process import retry
 from docuhive.vault.meta import queue, write_or_queue
@@ -240,6 +241,31 @@ def list_documents(
     offset: int = Query(0, ge=0, le=100_000),
 ) -> DocumentPage:
     return document_page(user, filters, limit, offset)
+
+
+@router.get("/documents/organized")
+def organized_documents(
+    user: UserDependency,
+    kind: Literal["all", "invoices", "pdf"] = "all",
+    group: Literal["issuer", "month"] = "issuer",
+    storage: Literal["all", "local", "backed_up"] = "all",
+    month: str = Query("", pattern=r"^(?:[0-9]{4}-(?:0[1-9]|1[0-2]))?$"),
+    issuer: str = Query("", max_length=500),
+    tag: str = Query("", max_length=500),
+    offset: int = Query(0, ge=0, le=100_000),
+    limit: int = Query(50, ge=1, le=200),
+) -> Collection:
+    return organize(
+        user,
+        kind=kind,
+        group=group,
+        storage=storage,
+        month=month,
+        issuer=issuer,
+        tag=tag,
+        offset=offset,
+        limit=limit,
+    )
 
 
 class RecentDocument(BaseModel):

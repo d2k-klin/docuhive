@@ -1,5 +1,6 @@
 "use client";
 
+import { BackupBadge, Organized } from "./organized";
 import { UndoEdit, type UndoIds } from "./undo-edit";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -246,6 +247,14 @@ export function DocumentTable({
                 ) : (
                   doc.title || "Untitled document"
                 )}
+                {link && doc.backup_target && (
+                  <div className="my-1">
+                    <BackupBadge
+                      covered={doc.backed_up}
+                      target={doc.backup_target}
+                    />
+                  </div>
+                )}
               </td>
               <td className="whitespace-nowrap px-3 tabular">
                 {formatDate(doc.document_date || doc.added_at.slice(0, 10))}
@@ -431,6 +440,7 @@ function BulkEdit({
 }
 
 export function Documents() {
+  const [mode, setMode] = useState<"list" | "invoices" | "pdf" | "all">("list");
   const router = useRouter();
   const [viewName, setViewName] = useState<string | null>(null);
   const [savingView, setSavingView] = useState(false);
@@ -495,168 +505,199 @@ export function Documents() {
       />
       <div className="space-y-4">
         <PendingStrip items={pending.data || []} />
-        <FilterBar
-          value={filters}
-          taxonomy={taxonomy.data}
-          onChange={changeFilters}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <DateShortcuts
-            value={filters}
-            onChange={(range) => changeFilters({ ...filters, ...range })}
-          />
-          {filtered && (
+        <div
+          role="group"
+          aria-label="Document collections"
+          className="flex flex-wrap gap-2"
+        >
+          {(
+            [
+              ["list", "List"],
+              ["invoices", "Invoices"],
+              ["pdf", "PDFs"],
+              ["all", "By month"],
+            ] as const
+          ).map(([key, label]) => (
             <Button
-              variant="secondary"
-              onClick={() =>
-                setViewName(
-                  `${labelsOf(taxonomy.data)[filters.category] || "Documents"}${filters.date_from ? ` · ${filters.date_from} to ${filters.date_to}` : ""}`,
-                )
-              }
+              key={key}
+              variant={mode === key ? "primary" : "secondary"}
+              aria-pressed={mode === key}
+              onClick={() => setMode(key)}
             >
-              Save this view
+              {label}
             </Button>
-          )}
+          ))}
         </div>
-        <p className="text-xs text-text-muted">
-          Categories include their subcategories. Dates use the date on the
-          document, or the upload date if missing.
-        </p>
-        {viewError && <ErrorBox error={viewError} />}
-        {viewName !== null && (
-          <form
-            className="flex flex-wrap items-end gap-3 rounded-card border border-border bg-surface p-4"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setSavingView(true);
-              setViewError(null);
-              try {
-                await api("/api/views", {
-                  method: "POST",
-                  json: {
-                    name: viewName,
-                    pinned: true,
-                    shared: false,
-                    filters: {
-                      categories: filters.category ? [filters.category] : [],
-                      document_types: filters.document_type
-                        ? [filters.document_type]
-                        : [],
-                      tags: filters.tag ? [filters.tag] : [],
-                      date_from: filters.date_from || null,
-                      date_to: filters.date_to || null,
-                    },
-                  },
-                });
-                setViewName(null);
-                setNotice(
-                  "View saved. Open it from the sidebar whenever you need it.",
-                );
-                router.refresh();
-              } catch (err) {
-                setViewError(err as ApiError);
-              } finally {
-                setSavingView(false);
-              }
-            }}
-          >
-            <Field label="View name">
-              <Input
-                required
-                maxLength={100}
-                value={viewName}
-                onChange={(e) => setViewName(e.target.value)}
-              />
-            </Field>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={savingView}
-              onClick={() => setViewName(null)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={savingView || !viewName.trim()}>
-              {savingView ? "Saving…" : "Save view"}
-            </Button>
-          </form>
-        )}
-        {notice && (
-          <p role="status" className="text-sm text-text">
-            {notice}{" "}
-            <UndoEdit
-              ids={undo}
-              onDone={(message) => {
-                setUndo({});
-                setNotice(message);
-                setExtra([]);
-                setOffset(0);
-                page.reload();
-              }}
+        {mode !== "list" ? (
+          <Organized key={mode} kind={mode} labels={labelsOf(taxonomy.data)} />
+        ) : (
+          <>
+            <FilterBar
+              value={filters}
+              taxonomy={taxonomy.data}
+              onChange={changeFilters}
             />
-          </p>
-        )}
-        {selected.size > 0 && (
-          <BulkEdit
-            ids={[...selected]}
-            taxonomy={taxonomy.data}
-            onDone={(message, ids) => {
-              setUndo(ids);
-              setNotice(message);
-              setSelected(new Set());
-              setOffset(0);
-              setExtra([]);
-              page.reload();
-            }}
-          />
-        )}
-        {page.error ? (
-          <ErrorBox error={page.error} onRetry={page.reload} />
-        ) : page.loading && !items.length ? (
-          <Skeleton rows={6} />
-        ) : !items.length ? (
-          <Empty
-            icon={FileText}
-            text={
-              filtered
-                ? "No documents match these filters."
-                : "Your archive is empty. Upload a document, or connect a mailbox or scanner folder."
-            }
-            action={
-              filtered ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <DateShortcuts
+                value={filters}
+                onChange={(range) => changeFilters({ ...filters, ...range })}
+              />
+              {filtered && (
                 <Button
                   variant="secondary"
-                  onClick={() => changeFilters(noFilters)}
+                  onClick={() =>
+                    setViewName(
+                      `${labelsOf(taxonomy.data)[filters.category] || "Documents"}${filters.date_from ? ` · ${filters.date_from} to ${filters.date_to}` : ""}`,
+                    )
+                  }
                 >
-                  Clear filters
+                  Save this view
                 </Button>
-              ) : (
-                <Button asChild>
-                  <Link href="/upload">Upload documents</Link>
+              )}
+            </div>
+            <p className="text-xs text-text-muted">
+              Categories include their subcategories. Dates use the date on the
+              document, or the upload date if missing.
+            </p>
+            {viewError && <ErrorBox error={viewError} />}
+            {viewName !== null && (
+              <form
+                className="flex flex-wrap items-end gap-3 rounded-card border border-border bg-surface p-4"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setSavingView(true);
+                  setViewError(null);
+                  try {
+                    await api("/api/views", {
+                      method: "POST",
+                      json: {
+                        name: viewName,
+                        pinned: true,
+                        shared: false,
+                        filters: {
+                          categories: filters.category
+                            ? [filters.category]
+                            : [],
+                          document_types: filters.document_type
+                            ? [filters.document_type]
+                            : [],
+                          tags: filters.tag ? [filters.tag] : [],
+                          date_from: filters.date_from || null,
+                          date_to: filters.date_to || null,
+                        },
+                      },
+                    });
+                    setViewName(null);
+                    setNotice(
+                      "View saved. Open it from the sidebar whenever you need it.",
+                    );
+                    router.refresh();
+                  } catch (err) {
+                    setViewError(err as ApiError);
+                  } finally {
+                    setSavingView(false);
+                  }
+                }}
+              >
+                <Field label="View name">
+                  <Input
+                    required
+                    maxLength={100}
+                    value={viewName}
+                    onChange={(e) => setViewName(e.target.value)}
+                  />
+                </Field>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={savingView}
+                  onClick={() => setViewName(null)}
+                >
+                  Cancel
                 </Button>
-              )
-            }
-          />
-        ) : (
-          <DocumentTable
-            items={items}
-            selected={selected}
-            onSelect={setSelected}
-            labels={labelsOf(taxonomy.data)}
-            onAIComplete={page.reload}
-          />
-        )}
-        {page.data?.next_offset != null && (
-          <Button
-            variant="secondary"
-            disabled={page.loading}
-            onClick={() => {
-              setExtra(items);
-              setOffset(page.data?.next_offset || 0);
-            }}
-          >
-            {page.loading ? "Loading…" : "Load more"}
-          </Button>
+                <Button type="submit" disabled={savingView || !viewName.trim()}>
+                  {savingView ? "Saving…" : "Save view"}
+                </Button>
+              </form>
+            )}
+            {notice && (
+              <p role="status" className="text-sm text-text">
+                {notice}{" "}
+                <UndoEdit
+                  ids={undo}
+                  onDone={(message) => {
+                    setUndo({});
+                    setNotice(message);
+                    setExtra([]);
+                    setOffset(0);
+                    page.reload();
+                  }}
+                />
+              </p>
+            )}
+            {selected.size > 0 && (
+              <BulkEdit
+                ids={[...selected]}
+                taxonomy={taxonomy.data}
+                onDone={(message, ids) => {
+                  setUndo(ids);
+                  setNotice(message);
+                  setSelected(new Set());
+                  setOffset(0);
+                  setExtra([]);
+                  page.reload();
+                }}
+              />
+            )}
+            {page.error ? (
+              <ErrorBox error={page.error} onRetry={page.reload} />
+            ) : page.loading && !items.length ? (
+              <Skeleton rows={6} />
+            ) : !items.length ? (
+              <Empty
+                icon={FileText}
+                text={
+                  filtered
+                    ? "No documents match these filters."
+                    : "Your archive is empty. Upload a document, or connect a mailbox or scanner folder."
+                }
+                action={
+                  filtered ? (
+                    <Button
+                      variant="secondary"
+                      onClick={() => changeFilters(noFilters)}
+                    >
+                      Clear filters
+                    </Button>
+                  ) : (
+                    <Button asChild>
+                      <Link href="/upload">Upload documents</Link>
+                    </Button>
+                  )
+                }
+              />
+            ) : (
+              <DocumentTable
+                items={items}
+                selected={selected}
+                onSelect={setSelected}
+                labels={labelsOf(taxonomy.data)}
+                onAIComplete={page.reload}
+              />
+            )}
+            {page.data?.next_offset != null && (
+              <Button
+                variant="secondary"
+                disabled={page.loading}
+                onClick={() => {
+                  setExtra(items);
+                  setOffset(page.data?.next_offset || 0);
+                }}
+              >
+                {page.loading ? "Loading…" : "Load more"}
+              </Button>
+            )}
+          </>
         )}
       </div>
     </Page>

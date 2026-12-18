@@ -7,7 +7,15 @@ from pathlib import Path
 
 import httpx
 
-from docuhive.mail.base import AttachmentMeta, MailMessage, MsgRef, RateLimited, snippet, strip_html
+from docuhive.mail.base import (
+    AttachmentMeta,
+    MailMessage,
+    MsgRef,
+    RateLimited,
+    embedded_image,
+    snippet,
+    strip_html,
+)
 
 BASE = "https://gmail.googleapis.com/gmail/v1/users/me"
 IMPORTED_LABEL = "DocuHive/Imported"
@@ -58,14 +66,14 @@ class Gmail:
         headers = {h["name"]: h["value"] for h in payload.get("headers", [])}
         atts: list[AttachmentMeta] = []
         texts: dict[str, str] = {}
+        images: list[tuple[AttachmentMeta, str, str | None]] = []
 
         def walk(part: dict) -> None:
             body, mime = part.get("body", {}), part.get("mimeType", "")
             ph = {h["name"].lower(): h["value"] for h in part.get("headers", [])}
             if part.get("filename") and body.get("attachmentId"):
-                inline = (
-                    ph.get("content-disposition", "").startswith("inline") and "content-id" in ph
-                )
+                disposition = ph.get("content-disposition", "").split(";")[0].strip().lower()
+                inline = disposition == "inline"
                 atts.append(
                     AttachmentMeta(
                         provider_att_id=body["attachmentId"],
@@ -75,12 +83,16 @@ class Gmail:
                         inline=inline,
                     )
                 )
+                if mime.lower().startswith("image/"):
+                    images.append((atts[-1], disposition, ph.get("content-id")))
             elif mime in ("text/plain", "text/html") and body.get("data"):
                 texts.setdefault(mime, _b64(body["data"]).decode("utf-8", "replace"))
             for p in part.get("parts", []):
                 walk(p)
 
         walk(payload)
+        for image, disposition, cid in images:
+            image.inline = embedded_image(disposition, cid, texts.get("text/html", ""))
         text = texts.get("text/plain") or strip_html(texts.get("text/html", ""))
         received = datetime.fromtimestamp(int(m.get("internalDate", 0)) / 1000, UTC)
         return MailMessage(

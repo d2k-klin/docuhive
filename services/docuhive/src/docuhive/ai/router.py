@@ -57,6 +57,22 @@ _MODELS: dict[Route, Any] = {}
 _warned_experimental: set[str] = set()
 
 
+def single_flight(route: Route) -> bool:
+    """A local Ollama server typically queues generations on one device."""
+    return route.local and routing.load().providers[route.provider].kind == "ollama"
+
+
+def structured_model(route: Route, task: str) -> Any:
+    model = model_for(route)
+    if task == "triage" and single_flight(route):
+        # Limit runaway generations without mutating the model shared by other tasks.
+        from copy import copy
+
+        model = copy(model)
+        model.config = {**model.config, "max_tokens": 512}
+    return model
+
+
 def model_for(route: Route) -> Any:
     """A cached Strands model for the route. Imports are lazy so `ai` stays an optional extra."""
     if route in _MODELS:

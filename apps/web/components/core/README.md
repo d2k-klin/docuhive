@@ -12,6 +12,7 @@
 | [`login-form.tsx`](login-form.tsx) | Sign-in form |
 | [`user-actions.tsx`](user-actions.tsx) | User menu: theme switch and sign-out |
 | [`knowledge-bases.tsx`](knowledge-bases.tsx) | Saved document scopes, indexing status and owner-only editing |
+| [`organized.tsx`](organized.tsx) | Invoice and PDF collections, document tags and backup coverage |
 | [`document-filters.tsx`](document-filters.tsx) | Category, type, tag, source, correspondent and date filters |
 | [`api-tokens.tsx`](api-tokens.tsx) | Personal tokens, permissions and explicit local-consumer trust |
 | [`custom-fields.tsx`](custom-fields.tsx) | Custom fields: list for everyone, add, edit and delete for administrators |
