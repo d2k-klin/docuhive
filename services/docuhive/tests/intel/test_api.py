@@ -80,7 +80,7 @@ def test_ai_runs_usage_and_under_the_hood(client, core, fake):
     runs = client.get(f"/api/ai/runs?document_id={doc}").json()["items"]
     detail = client.get(f"/api/ai/runs/{runs[0]['id']}").json()
     assert (
-        detail["prompt_version"] == "classify@1"
+        detail["prompt_version"] == "classify@2"
         and "Classify one document" in detail["prompt_text"]
     )
     assert detail["output"]["category"] == "utilities/electricity" and detail["learn"]

@@ -85,7 +85,7 @@ def test_auto_false_only_review_items_plus_language(core, fake):
     fields = {r["field"] for r in core.rows("review_items", status="pending")}
     assert fields == {"title", "category", "document_type", "correspondent", "document_date"}
     assert core.docs.calls[0][2] == "ai:classify"
-    assert core.docs.provenance[doc]["classify"].prompt_version == "classify@1"
+    assert core.docs.provenance[doc]["classify"].prompt_version == "classify@2"
 
 
 def test_auto_true_threshold_split(core, fake, monkeypatch):
