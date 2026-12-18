@@ -403,7 +403,10 @@ test("filing inbox combines source, missing details and a pinned view", async ({
   const missing = page.getByRole("combobox", { name: "Missing details" });
   await expect(missing).toHaveValue("date");
   await expect(page.getByText("Missing date, tags")).toBeVisible();
-  await page.getByRole("button", { name: "Filing inbox" }).click();
+  const inbox = page.getByRole("button", { name: "Filing inbox" });
+  await inbox.click();
+  await expect(inbox).toHaveAttribute("aria-pressed", "true");
+  await expect(inbox).toHaveCSS("transition-property", "none");
   await expect(missing).toHaveValue("essentials");
   await page
     .getByRole("combobox", { name: "Source", exact: true })
