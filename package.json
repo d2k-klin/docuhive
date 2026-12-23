@@ -9,5 +9,5 @@
     "test": "npm run test --workspace apps/web",
     "format": "prettier --write apps/web --ignore-path .gitignore"
   },
-  "devDependencies": {"prettier": "^3.5.0"}
+  "devDependencies": {"prettier": "^3.10.3"}
 }
