@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.12.*"
 
 [manifest]
@@ -585,7 +585,7 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6" },
     { name = "segno", specifier = ">=1.6" },
     { name = "sqlalchemy", specifier = ">=2.1.8" },
-    { name = "strands-agents", extras = ["ollama", "anthropic", "openai", "litellm"], marker = "extra == 'ai'", specifier = ">=1.64.0,<2" },
+    { name = "strands-agents", extras = ["ollama", "anthropic", "openai", "litellm"], marker = "extra == 'ai'", specifier = ">=1.70.0,<2" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.54.0" },
 ]
 provides-extras = ["ai", "mail", "ocr"]
